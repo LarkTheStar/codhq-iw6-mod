@@ -167,6 +167,9 @@ namespace fastfiles
 			{
 				reallocate_asset_pool(game::ASSET_TYPE_WEAPON, 320);
 
+				// Fixes ("Exceeded limit of 16 'font' assets.") new steam files use a 32 font pool (2026)
+				reallocate_asset_pool(game::ASSET_TYPE_FONT, 32);
+
 				// Allow loading of unsigned fastfiles
 				utils::hook::set<uint8_t>(0x1402FBF23, 0xEB); // DB_LoadXFile
 				utils::hook::nop(0x1402FC445, 2); // DB_SetFileLoadCompressor
