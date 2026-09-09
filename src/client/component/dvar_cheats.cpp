@@ -171,8 +171,6 @@ namespace dvar_cheats
 	public:
 		void post_unpack() override
 		{
-			if (game::environment::is_sp()) return;
-
 			utils::hook::nop(0x1404F0D13, 4); // let our stub handle zero-source sets
 			utils::hook::jump(0x1404F0D1A, dvar_flag_checks_stub, true); // check extra dvar flags when setting values
 

@@ -63,12 +63,10 @@ namespace notifies
 					const auto* guid = game::SV_GetGuid(client_num);
 					const auto* name = game::mp::svs_clients[client_num].name;
 
-					game_log::g_log_printf("%s;%s;%i;%s;%s\n",
-						params.get(0),
-						guid,
+					game_log::g_log_printf("%s;%s;%i;%s;%s\n", params.get(0), guid,
 						client_num,
 						name,
-						message.data()
+						message.c_str()
 					);
 
 				}, scheduler::pipeline::server);
@@ -126,7 +124,7 @@ namespace notifies
 			a.lea(eax, dword_ptr(r15, -0x17));
 			a.mov(dword_ptr(rbp, 0x60), r15d);
 
-			a.jmp(SELECT_VALUE(0x1403DF5B3, 0x14043A593));
+			a.jmp(0x14043A593);
 
 			a.bind(replace);
 
@@ -174,7 +172,7 @@ namespace notifies
 	public:
 		void post_unpack() override
 		{
-			utils::hook::jump(SELECT_VALUE(0x1403DF5A4, 0x14043A584), utils::hook::assemble(vm_execute_stub), true);
+			utils::hook::jump(0x14043A584, utils::hook::assemble(vm_execute_stub), true);
 
 			scripting::on_shutdown([](const int clear_scripts, const int post_shutdown) -> void
 			{
@@ -183,11 +181,6 @@ namespace notifies
 					vm_execute_hooks.clear();
 				}
 			});
-
-			if (game::environment::is_sp())
-			{
-				return;
-			}
 
 			utils::hook::call(0x1404724DD, client_command_stub);
 		}

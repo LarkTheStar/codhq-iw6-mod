@@ -50,8 +50,8 @@ namespace input
 				return;
 			}
 
-			cl_char_event_hook.create(SELECT_VALUE(0x14023CE50, 0x1402C2AE0), cl_char_event_stub);
-			cl_key_event_hook.create(SELECT_VALUE(0x14023D070, 0x1402C2CE0), cl_key_event_stub);
+			cl_char_event_hook.create(0x1402C2AE0, cl_char_event_stub);
+			cl_key_event_hook.create(0x1402C2CE0, cl_key_event_stub);
 		}
 	};
 }

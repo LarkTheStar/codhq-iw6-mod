@@ -33,12 +33,13 @@ namespace patches
 			{
 				return;
 			}
+
 			return sv_kick_client_num_hook.invoke<void>(clientNum, reason);
 		}
 
 		std::string get_login_username()
 		{
-			char username[UNLEN + 1];
+			char username[UNLEN + 1]{};
 			DWORD username_len = UNLEN + 1;
 			if (!GetUserNameA(username, &username_len))
 			{
@@ -55,7 +56,7 @@ namespace patches
 			if (game::environment::is_mp())
 			{
 				// Make name save
-				game::Dvar_RegisterString("name", get_login_username().data(), game::DVAR_FLAG_SAVED, "Player name.");
+				game::Dvar_RegisterString("name", get_login_username().c_str(), game::DVAR_FLAG_SAVED, "Player name.");
 			}
 
 			return com_register_dvars_hook.invoke<void>();
@@ -104,23 +105,6 @@ namespace patches
 
 			a.bind(success);
 			a.jmp(0x1403F7574);
-		});
-
-		auto cmd_exec_stub_sp = utils::hook::assemble([](utils::hook::assembler& a)
-		{
-			const auto success = a.newLabel();
-
-			a.pushad64();
-			a.call_aligned(cmd_exec_patch);
-			a.test(al, al);
-			a.popad64();
-
-			a.jz(success);
-			a.mov(edx, 0x18000);
-			a.jmp(0x1403B39C0);
-
-			a.bind(success);
-			a.jmp(0x1403B3A04);
 		});
 
 		int dvar_command_patch() // game makes this return an int and compares with eax instead of al -_-
@@ -235,14 +219,10 @@ namespace patches
 			LoadLibraryA("PhysXUpdateLoader64.dll");
 
 			// Unlock fps in main menu
-			utils::hook::set<std::uint8_t>(SELECT_VALUE(0x140242DDB, 0x1402CF58B), 0xEB);
+			utils::hook::set<std::uint8_t>(0x1402CF58B, 0xEB);
 
 			// Unlock cg_fov
-			utils::hook::call(SELECT_VALUE(0x1401F3E96, 0x14027273C), register_cg_fov_stub);
-			if (game::environment::is_sp())
-			{
-				utils::hook::call(0x1401F3EC7, register_cg_fov_stub);
-			}
+			utils::hook::call(0x14027273C, register_cg_fov_stub);
 
 			// changed max value from 85 -> 1000
 			if (!game::environment::is_dedi())
@@ -250,11 +230,8 @@ namespace patches
 				dvars::override::register_int("com_maxfps", 85, 0, 1000, game::DVAR_FLAG_SAVED);
 			}
 
-			if (!game::environment::is_sp())
-			{
-				//increased max limit for sv_network_fps, the lower limit is the default one. Original range is from 20 to 200 times a second.
-				utils::hook::call(0x140476F4F, register_network_fps_stub);
-			}
+			// increased max limit for sv_network_fps, the lower limit is the default one. Original range is from 20 to 200 times a second.
+			utils::hook::call(0x140476F4F, register_network_fps_stub);
 
 			// register cg_gun_ dvars with new values and flags
 			// maybe _x can stay usable within a reasonable range? it can make scoped weapons DRASTICALLY better on high FOVs
@@ -266,29 +243,18 @@ namespace patches
 			dvars::override::register_float("cg_fovScale", 1.0f, 0.1f, 5.0f, game::DVAR_FLAG_SAVED);
 
 			// Patch Dvar_Command to print out values how CoD4 does it
-			utils::hook::jump(SELECT_VALUE(0x1403BFCB0, 0x140416A60), dvar_command_patch);
+			utils::hook::jump(0x140416A60, dvar_command_patch);
 
 			// Allow executing custom cfg files with the "exec" command
-			utils::hook::jump(SELECT_VALUE(0x1403B39BB, 0x1403F752B), SELECT_VALUE(0x1403B3A12, 0x1403F7582));
+			utils::hook::jump(0x1403F752B, 0x1403F7582);
 			//Use a relative jump to empty memory first
-			utils::hook::jump(SELECT_VALUE(0x1403B3A12, 0x1403F7582), SELECT_VALUE(cmd_exec_stub_sp, cmd_exec_stub_mp), true);
+			utils::hook::jump(0x1403F7582, cmd_exec_stub_mp, true);
 			// Use empty memory to go to our stub first (can't do close jump, so need space for 12 bytes)
 
-			// Fix mouse lag
-			utils::hook::nop(SELECT_VALUE(0x14043E6CB, 0x140504A2B), 6);
-			scheduler::loop([]()
-			{
-				SetThreadExecutionState(ES_DISPLAY_REQUIRED);
-			}, scheduler::pipeline::main);
+			// nop call to SetThreadExecutionState for good luck (???)
+			utils::hook::nop(0x140504A2B, 6);
 
-			if (game::environment::is_sp())
-			{
-				patch_sp();
-			}
-			else
-			{
-				patch_mp();
-			}
+			patch_mp();
 		}
 
 		static void patch_mp()
@@ -376,13 +342,6 @@ namespace patches
 
 			// Disable Com_Error in NET_SendPacket
 			utils::hook::nop(0x140501AE3, 5);
-		}
-
-		static void patch_sp()
-		{
-			// SP doesn't initialize WSA
-			WSADATA wsa_data;
-			WSAStartup(MAKEWORD(2, 2), &wsa_data);
 		}
 	};
 }

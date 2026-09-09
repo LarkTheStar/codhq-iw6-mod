@@ -103,9 +103,7 @@ namespace arxan
 
 		BOOL WINAPI set_thread_context_stub(const HANDLE thread, CONTEXT* context)
 		{
-			if (!game::environment::is_sp()
-				&& game::dwGetLogOnStatus(0) == game::DW_LIVE_CONNECTED
-				&& context->ContextFlags == CONTEXT_DEBUG_REGISTERS)
+			if (game::dwGetLogOnStatus(0) == game::DW_LIVE_CONNECTED && context->ContextFlags == CONTEXT_DEBUG_REGISTERS)
 			{
 				return TRUE;
 			}
@@ -142,8 +140,6 @@ namespace arxan
 
 		void post_unpack() override
 		{
-			if (game::environment::is_sp()) return;
-
 			utils::hook::jump(0x1404FE1E0, 0x1404FE2D0); // idk
 			utils::hook::jump(0x140558C20, 0x140558CB0); // dwNetPump
 			utils::hook::jump(0x140591850, 0x1405918E0); // dwLobbyPump

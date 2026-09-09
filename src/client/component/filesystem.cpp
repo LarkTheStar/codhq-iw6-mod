@@ -275,29 +275,18 @@ namespace filesystem
 		void post_unpack() override
 		{
 			// Set fs_basegame
-			utils::hook::inject(SELECT_VALUE(0x14041C053, 0x1404DDA13), "iw6");
+			utils::hook::inject(0x1404DDA13, "iw6");
 
 #ifndef INJECT_HOST_AS_LIB
-			utils::hook::jump(SELECT_VALUE(0x1404351B0, 0x1404F96C0), sys_default_install_path_stub);
+			utils::hook::jump(0x1404F96C0, sys_default_install_path_stub);
 #endif
 
-			if (game::environment::is_sp())
-			{
-				utils::hook::call(0x14041B744, fs_startup_stub);
+			utils::hook::call(0x1404DD704, fs_startup_stub);
+			utils::hook::call(0x1404DDB43, fs_startup_stub);
 
-				utils::hook::call(0x14041CD00, register_custom_path_stub);
-				utils::hook::call(0x14041CD20, register_custom_path_stub);
-				utils::hook::call(0x14041CD5F, register_custom_path_stub);
-			}
-			else
-			{
-				utils::hook::call(0x1404DD704, fs_startup_stub);
-				utils::hook::call(0x1404DDB43, fs_startup_stub);
-
-				utils::hook::call(0x1404DE550, register_custom_path_stub);
-				utils::hook::call(0x1404DE570, register_custom_path_stub);
-				utils::hook::call(0x1404DE5AF, register_custom_path_stub);
-			}
+			utils::hook::call(0x1404DE550, register_custom_path_stub);
+			utils::hook::call(0x1404DE570, register_custom_path_stub);
+			utils::hook::call(0x1404DE5AF, register_custom_path_stub);
 		}
 	};
 }

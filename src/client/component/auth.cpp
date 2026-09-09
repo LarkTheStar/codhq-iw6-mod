@@ -272,23 +272,14 @@ namespace auth
 		void post_unpack() override
 		{
 			// Patch steam id bit check
-			if (game::environment::is_sp())
-			{
-				utils::hook::jump(0x1404BF3F0, 0x1404BF446);
-				utils::hook::jump(0x1404C02AF, 0x1404C02F0);
-				utils::hook::jump(0x1404C07F4, 0x1404C0842);
-			}
-			else
-			{
-				utils::hook::jump(0x140585410, 0x140585466);
-				utils::hook::jump(0x140142252, 0x140142293);
-				utils::hook::jump(0x140142334, 0x140142389);
-				utils::hook::jump(0x1405864EF, 0x140586530);
-				utils::hook::jump(0x140586A80, 0x140586AC6);
+			utils::hook::jump(0x140585410, 0x140585466);
+			utils::hook::jump(0x140142252, 0x140142293);
+			utils::hook::jump(0x140142334, 0x140142389);
+			utils::hook::jump(0x1405864EF, 0x140586530);
+			utils::hook::jump(0x140586A80, 0x140586AC6);
 
-				utils::hook::jump(0x140479636, get_direct_connect_stub(), true);
-				utils::hook::call(0x1402C4F8E, send_connect_data_stub);
-			}
+			utils::hook::jump(0x140479636, get_direct_connect_stub(), true);
+			utils::hook::call(0x1402C4F8E, send_connect_data_stub);
 
 			command::add("guid", []() -> void
 			{

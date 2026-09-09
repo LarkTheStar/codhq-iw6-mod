@@ -40,11 +40,6 @@ namespace party
 
 		void connect_to_party(const game::netadr_s& target, const std::string& mapname, const std::string& gametype)
 		{
-			if (game::environment::is_sp())
-			{
-				return;
-			}
-
 			if (game::Live_SyncOnlineDataFlags(0))
 			{
 				scheduler::once([=]()
@@ -201,11 +196,6 @@ namespace party
 
 	void connect(const game::netadr_s& target)
 	{
-		if (game::environment::is_sp())
-		{
-			return;
-		}
-
 		command::execute("lui_open popup_acceptinginvite", false);
 
 		connect_state.host = target;
@@ -230,11 +220,6 @@ namespace party
 	public:
 		void post_unpack() override
 		{
-			if (game::environment::is_sp())
-			{
-				return;
-			}
-
 			// hook disconnect command function
 			utils::hook::jump(0x1402C6370, disconnect_stub);
 

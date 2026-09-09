@@ -74,11 +74,6 @@ namespace ranked
 	public:
 		void post_unpack() override
 		{
-			if (game::environment::is_sp())
-			{
-				return;
-			}
-
 			if (game::environment::is_mp())
 			{
 				// This must be registered as 'true' to avoid crash when starting a private match 

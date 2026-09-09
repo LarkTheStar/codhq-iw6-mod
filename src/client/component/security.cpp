@@ -105,9 +105,7 @@ namespace security
 		void post_unpack() override
 		{
 			// sprinf
-			utils::hook::call(SELECT_VALUE(0x140310D0F, 0x140399B0F), hud_elem_set_enum_string_stub);
-
-			if (game::environment::is_sp()) return;
+			utils::hook::call(0x140399B0F, hud_elem_set_enum_string_stub);
 
 			// Patch vulnerability in PlayerCards_SetCachedPlayerData
 			utils::hook::call(0x140287C5C, set_cached_playerdata_stub);

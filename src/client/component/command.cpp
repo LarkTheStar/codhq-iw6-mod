@@ -253,16 +253,9 @@ namespace command
 	public:
 		void post_unpack() override
 		{
-			if (game::environment::is_sp())
-			{
-				add_sp_commands();
-			}
-			else
-			{
-				utils::hook::call(0x14041213C, &parse_commandline_stub);
+			utils::hook::call(0x14041213C, &parse_commandline_stub);
 
-				add_mp_commands();
-			}
+			add_mp_commands();
 			add_commands_generic();
 		}
 
@@ -447,93 +440,6 @@ namespace command
 				}
 
 				execute(dvar->current.string);
-			});
-		}
-		
-		void add_sp_commands()
-		{
-			add("god", []
-			{
-				if (!game::SV_Loaded())
-				{
-					return;
-				}
-
-				game::sp::g_entities[0].flags ^= game::FL_GODMODE;
-				game::CG_GameMessage(0, utils::string::va("godmode %s", game::sp::g_entities[0].flags & game::FL_GODMODE ? "^2on" : "^1off"));
-			});
-
-			add("notarget", []
-			{
-				if (!game::SV_Loaded())
-				{
-					return;
-				}
-
-				game::sp::g_entities[0].flags ^= game::FL_NOTARGET;
-				game::CG_GameMessage(0, utils::string::va("notarget %s", game::sp::g_entities[0].flags & game::FL_NOTARGET ? "^2on" : "^1off"));
-			});
-			
-			add("noclip", []
-			{
-				if (!game::SV_Loaded())
-				{
-					return;
-				}
-
-				game::sp::g_entities[0].client->flags ^= 1;
-				game::CG_GameMessage(0, utils::string::va("noclip %s", game::sp::g_entities[0].client->flags & 1 ? "^2on" : "^1off"));
-			});
-
-			add("ufo", []
-			{
-				if (!game::SV_Loaded())
-				{
-					return;
-				}
-
-				game::sp::g_entities[0].client->flags ^= 2;
-				game::CG_GameMessage(0, utils::string::va("ufo %s", game::sp::g_entities[0].client->flags & 2 ? "^2on" : "^1off"));
-			});
-
-			add("give", [](const params& params)
-			{
-				if (!game::SV_Loaded())
-				{
-					return;
-				}
-
-				if (params.size() < 2)
-				{
-					game::CG_GameMessage(0, "You did not specify a weapon name");
-					return;
-				}
-
-				auto ps = game::SV_GetPlayerstateForClientNum(0);
-				auto wp = game::G_GetWeaponForName(params.get(1));
-				if (game::G_GivePlayerWeapon(ps, wp, 0, 0, 0))
-				{
-					game::G_InitializeAmmo(ps, wp, 0);
-					game::G_SelectWeapon(0, wp);
-				}
-			});
-
-			add("take", [](const params& params)
-			{
-				if (!game::SV_Loaded())
-				{
-					return;
-				}
-
-				if (params.size() < 2)
-				{
-					game::CG_GameMessage(0, "You did not specify a weapon name");
-					return;
-				}
-
-				auto ps = game::SV_GetPlayerstateForClientNum(0);
-				auto wp = game::G_GetWeaponForName(params.get(1));
-				game::G_TakePlayerWeapon(ps, wp);
 			});
 		}
 

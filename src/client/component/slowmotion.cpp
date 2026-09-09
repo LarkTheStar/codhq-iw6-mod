@@ -83,11 +83,6 @@ namespace slowmotion
 	public:
 		void post_unpack() override
 		{
-			if (game::environment::is_sp())
-			{
-				return;
-			}
-
 			command::add("timescale", com_timescale_f);
 
 			if (!game::environment::is_dedi())

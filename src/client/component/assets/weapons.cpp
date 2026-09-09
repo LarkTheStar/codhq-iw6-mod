@@ -45,8 +45,6 @@ namespace weapons
 	public:
 		void post_unpack() override
 		{
-			if (game::environment::is_sp()) return;
-
 			// Kill Scr_PrecacheItem (We are going to do this from code)
 			utils::hook::nop(0x1403BDB10, 4);
 			utils::hook::set<std::uint8_t>(0x1403BDB10, 0xC3);

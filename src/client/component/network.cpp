@@ -210,11 +210,6 @@ namespace network
 		void post_unpack() override
 		{
 			{
-				if (game::environment::is_sp())
-				{
-					return;
-				}
-
 				// redirect dw_sendto to raw socket
 				utils::hook::jump(0x140501A00, dw_send_to_stub);
 

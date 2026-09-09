@@ -30,9 +30,9 @@ namespace splash
 		void post_unpack() override
 		{
 			// Disable native splash screen
-			utils::hook::nop(SELECT_VALUE(0x14043C15B, 0x140500ADB), 5);
-			utils::hook::jump(SELECT_VALUE(0x14043D5A0, 0x140502000), destroy_stub);
-			utils::hook::jump(SELECT_VALUE(0x14043D5E0, 0x140502040), destroy_stub);
+			utils::hook::nop(0x140500ADB, 5);
+			utils::hook::jump(0x140502000, destroy_stub);
+			utils::hook::jump(0x140502040, destroy_stub);
 		}
 
 		void pre_destroy() override

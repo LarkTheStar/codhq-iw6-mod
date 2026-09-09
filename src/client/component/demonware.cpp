@@ -442,7 +442,7 @@ namespace demonware
 
 		void post_unpack() override
 		{
-			utils::hook::jump(SELECT_VALUE(0x140602230, 0x1406F54D0), bd_logger_stub);
+			utils::hook::jump(0x1406F54D0, bd_logger_stub);
 		}
 
 		void pre_destroy() override

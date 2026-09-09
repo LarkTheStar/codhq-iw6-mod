@@ -303,11 +303,11 @@ namespace gsc
 	public:
 		void post_unpack() override
 		{
-			scr_emit_function_hook.create(SELECT_VALUE(0x1403D3350, 0x14042E150), &scr_emit_function_stub);
+			scr_emit_function_hook.create(0x14042E150, &scr_emit_function_stub);
 
-			utils::hook::call(SELECT_VALUE(0x1403D32E4, 0x14042E0E4), compile_error_stub); // LinkFile
-			utils::hook::call(SELECT_VALUE(0x1403D3338, 0x14042E138), compile_error_stub); // LinkFile
-			utils::hook::call(SELECT_VALUE(0x1403D342A, 0x14042E22B), find_variable_stub); // Scr_EmitFunction
+			utils::hook::call(0x14042E0E4, compile_error_stub); // LinkFile
+			utils::hook::call(0x14042E138, compile_error_stub); // LinkFile
+			utils::hook::call(0x14042E22B, find_variable_stub); // Scr_EmitFunction
 
 			// Restore basic error messages to scr functions
 			utils::hook::jump(game::Scr_GetObject, scr_get_object);
@@ -317,16 +317,13 @@ namespace gsc
 			utils::hook::jump(game::Scr_GetInt, scr_get_int);
 			utils::hook::jump(game::Scr_GetFloat, scr_get_float);
 
-			utils::hook::jump(SELECT_VALUE(0x1403DE150, 0x1404390B0), scr_get_pointer_type);
-			utils::hook::jump(SELECT_VALUE(0x1403DE320, 0x140439280), scr_get_type);
-			utils::hook::jump(SELECT_VALUE(0x1403DE390, 0x1404392F0), scr_get_type_name);
+			utils::hook::jump(0x1404390B0, scr_get_pointer_type);
+			utils::hook::jump(0x140439280, scr_get_type);
+			utils::hook::jump(0x1404392F0, scr_get_type_name);
 
-			if (game::environment::is_mp())
-			{
-				utils::hook::call(0x14038A4F7, player_cmd_set_client_dvar_is_valid_name);
-				utils::hook::call(0x14038A52F, player_cmd_set_client_dvar_server_dvar);
-				utils::hook::call(0x14038A53A, player_cmd_set_client_dvar_non_writable_dvar);
-			}
+			utils::hook::call(0x14038A4F7, player_cmd_set_client_dvar_is_valid_name);
+			utils::hook::call(0x14038A52F, player_cmd_set_client_dvar_server_dvar);
+			utils::hook::call(0x14038A53A, player_cmd_set_client_dvar_non_writable_dvar);
 		}
 
 		void pre_destroy() override

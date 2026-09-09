@@ -114,7 +114,7 @@ namespace logger
 			}
 
 			// Make havok script's print function actually print
-			utils::hook::jump(SELECT_VALUE(0x1406283A4, 0x140732184), print);
+			utils::hook::jump(0x140732184, print);
 
 			logger_dev = game::Dvar_RegisterBool("logger_dev", false, game::DVAR_FLAG_NONE, "Print dev stuff");
 		}

@@ -168,17 +168,12 @@ namespace mods
 
 		void post_unpack() override
 		{
-			dvars::fs_gameDirVar = reinterpret_cast<game::dvar_t**>(SELECT_VALUE(0x145856D38, 0x147876000));
+			dvars::fs_gameDirVar = reinterpret_cast<game::dvar_t**>(0x147876000);
 
 			// Remove DVAR_INIT from fs_game
-			utils::hook::set<std::uint32_t>(SELECT_VALUE(0x14041C085 + 2, 0x1404DDA45 + 2), SELECT_VALUE(game::DVAR_FLAG_NONE, game::DVAR_FLAG_SERVERINFO));
+			utils::hook::set<std::uint32_t>(0x1404DDA45 + 2, game::DVAR_FLAG_SERVERINFO);
 
-			utils::hook::inject(SELECT_VALUE(0x14041C097 + 3, 0x1404DDA57 + 3), &fs_game_dir_domain_func);
-
-			if (game::environment::is_sp())
-			{
-				return;
-			}
+			utils::hook::inject(0x1404DDA57 + 3, &fs_game_dir_domain_func);
 
 			// Don't load eng_ + patch_ with loadzone
 			utils::hook::nop(0x1403217B1, 15);

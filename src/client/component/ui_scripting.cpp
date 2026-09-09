@@ -32,15 +32,13 @@ namespace ui_scripting
 			std::string root;
 		};
 
-		struct globals
+		struct
 		{
 			std::string in_require_script;
 			std::vector<script> loaded_scripts;
 			bool load_raw_script{};
 			std::string raw_script_name{};
-		};
-
-		globals globals;
+		} globals;
 
 		bool is_loaded_script(const std::string& name)
 		{
@@ -156,7 +154,7 @@ namespace ui_scripting
 
 			game_type["issingleplayer"] = [](const game&)
 			{
-				return ::game::environment::is_sp();
+				return false;
 			};
 
 			game_type["ismultiplayer"] = [](const game&)
@@ -297,7 +295,7 @@ namespace ui_scripting
 
 		void* lua_atpanic_stub(void* l, [[maybe_unused]] void* panicf)
 		{
-			return utils::hook::invoke<void*>(SELECT_VALUE(0x1401851F0, 0x1401A4730), l, SELECT_VALUE(0x1401789A0, 0x140197BC0));
+			return utils::hook::invoke<void*>(0x1401A4730, l, 0x140197BC0);
 		}
 
 		int luaopen_stub([[maybe_unused]] void* l)
@@ -362,31 +360,31 @@ namespace ui_scripting
 		void post_unpack() override
 		{
 			// Disable debug breakpoints in the assembly of hksDefaultPanic
-			utils::hook::set<std::uint8_t>(SELECT_VALUE(0x140178C5E, 0x140197E7E), 0x90);
+			utils::hook::set<std::uint8_t>(0x140197E7E, 0x90);
 
 			// Restore hksDefaultPanic for complete error messages
-			utils::hook::call(SELECT_VALUE(0x1401B0028, 0x1401CE6C8), lua_atpanic_stub);
+			utils::hook::call(0x1401CE6C8, lua_atpanic_stub);
 
 			// Do not allow the HKS vm to open LUA's libraries
-			utils::hook::jump(SELECT_VALUE(0x14015BD10, 0x14017E040), luaopen_stub); // io
-			utils::hook::jump(SELECT_VALUE(0x14015C3D0, 0x14017E700), luaopen_stub); // os
-			utils::hook::jump(SELECT_VALUE(0x14015D400, 0x14017F730), luaopen_stub); // serialize
-			utils::hook::jump(SELECT_VALUE(0x14015D3D0, 0x14017F700), luaopen_stub); // havokscript
-			utils::hook::jump(SELECT_VALUE(0x14015C930, 0x14017EC60), luaopen_stub); // debug
+			utils::hook::jump(0x14017E040, luaopen_stub); // io
+			utils::hook::jump(0x14017E700, luaopen_stub); // os
+			utils::hook::jump(0x14017F730, luaopen_stub); // serialize
+			utils::hook::jump(0x14017F700, luaopen_stub); // havokscript
+			utils::hook::jump(0x14017EC60, luaopen_stub); // debug
 
-			utils::hook::nop(SELECT_VALUE(0x14015B639, 0x14017D969), 5); // coroutine
+			utils::hook::nop(0x14017D969, 5); // coroutine
 
 			// Disable unsafe functions
-			utils::hook::jump(SELECT_VALUE(0x140158C20, 0x14017AF50), hks_base_stub); // base_loadfile
-			utils::hook::jump(SELECT_VALUE(0x140158B10, 0x14017AE40), hks_base_stub); // base_dofile
-			utils::hook::jump(SELECT_VALUE(0x14015D7E0, 0x14017FB10), hks_base_stub); // base_load
+			utils::hook::jump(0x14017AF50, hks_base_stub); // base_loadfile
+			utils::hook::jump(0x14017AE40, hks_base_stub); // base_dofile
+			utils::hook::jump(0x14017FB10, hks_base_stub); // base_load
 
-			utils::hook::jump(SELECT_VALUE(0x1401569D0, 0x140178CF0), hks_base_stub); // package_loadlib
-			utils::hook::jump(SELECT_VALUE(0x140163CD0, 0x140177E00), hks_base_stub); // package_c_loader
-			utils::hook::jump(SELECT_VALUE(0x140163DE0, 0x140177F10), hks_base_stub); // package_all_in_one_loader
+			utils::hook::jump(0x140178CF0, hks_base_stub); // package_loadlib
+			utils::hook::jump(0x140177E00, hks_base_stub); // package_c_loader
+			utils::hook::jump(0x140177F10, hks_base_stub); // package_all_in_one_loader
 
-			utils::hook::jump(SELECT_VALUE(0x140157DA0, 0x14017A0D0), hks_base_stub); // string_dump
-			utils::hook::jump(SELECT_VALUE(0x1401606A0, 0x1401747D0), hks_base_stub); // os_execute
+			utils::hook::jump(0x14017A0D0, hks_base_stub); // string_dump
+			utils::hook::jump(0x1401747D0, hks_base_stub); // os_execute
 
 			if (!game::environment::is_mp())
 			{

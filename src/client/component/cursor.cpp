@@ -49,7 +49,7 @@ namespace cursor
 		{
 			// This is the legacy cursor
 			// TODO: Find the new cursor drawing...
-			utils::hook::call(SELECT_VALUE(0x14040117E, 0x1404BB119), draw_cursor_stub);
+			utils::hook::call(0x1404BB119, draw_cursor_stub);
 
 			scheduler::loop([]()
 			{

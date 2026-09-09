@@ -85,7 +85,7 @@ namespace fps
 
 			perf_calc_fps(&cg_perf, cg_perf.frame_ms);
 
-			utils::hook::invoke<void>(SELECT_VALUE(0x1405806E0, 0x140658E30));
+			utils::hook::invoke<void>(0x140658E30);
 		}
 
 		void cg_draw_fps()
@@ -167,10 +167,10 @@ namespace fps
 
 			// fps setup
 			cg_perf.perf_start = std::chrono::high_resolution_clock::now();
-			utils::hook::call(SELECT_VALUE(0x140242C11, 0x1402CF457), &perf_update);
+			utils::hook::call(0x1402CF457, &perf_update);
 
 			// change cg_drawfps flags to saved
-			utils::hook::call(SELECT_VALUE(0x1401F400A, 0x140272B98), &cg_draw_fps_register_stub);
+			utils::hook::call(0x140272B98, &cg_draw_fps_register_stub);
 
 			cg_drawPing = game::Dvar_RegisterInt("cg_drawPing", 0, 0, 1, game::DVAR_FLAG_SAVED, "Draw ping");
 

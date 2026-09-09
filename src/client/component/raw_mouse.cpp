@@ -181,16 +181,15 @@ namespace raw_mouse
 				return;
 			}
 
-			utils::hook::call(SELECT_VALUE(0x14043845F, 0x1404FC3FB), &in_mouse_move);
+			utils::hook::call(0x1404FC3FB, &in_mouse_move);
 
-			utils::hook::call(SELECT_VALUE(0x140519F71, 0x1405E69A1), &create_window_ex_a_stub);
-			utils::hook::set<std::uint8_t>(SELECT_VALUE(0x140519F76, 0x1405E69A6), 0x90);
+			utils::hook::call(0x1405E69A1, &create_window_ex_a_stub);
+			utils::hook::set<std::uint8_t>(0x1405E69A6, 0x90);
 
-			utils::hook::call(SELECT_VALUE(0x14043BF04, 0x140500824), &register_class_ex_a_stub);
-			utils::hook::set<std::uint8_t>(SELECT_VALUE(0x14043BF09, 0x140500829), 0x90);
+			utils::hook::call(0x140500824, &register_class_ex_a_stub);
+			utils::hook::set<std::uint8_t>(0x140500829, 0x90);
 
-			cl_rawInput = game::Dvar_RegisterBool("cl_rawInput", true,
-				game::DVAR_FLAG_SAVED, "Use Raw Input for mouse input. This fixes mouse acceleration issue");
+			cl_rawInput = game::Dvar_RegisterBool("cl_rawInput", true, game::DVAR_FLAG_SAVED, "Use Raw Input for mouse. This fixes mouse acceleration issue");
 		}
 	};
 }

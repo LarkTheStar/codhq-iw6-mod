@@ -195,24 +195,20 @@ namespace scripting
 	public:
 		void post_unpack() override
 		{
-			// SP address is wrong, but should be ok
-			scr_load_level_hook.create(SELECT_VALUE(0x14013D5D0, 0x1403C4E60), &scr_load_level_stub);
-			g_shutdown_game_hook.create(SELECT_VALUE(0x140318C10, 0x1403A0DF0), &g_shutdown_game_stub);
+			scr_load_level_hook.create(0x1403C4E60, &scr_load_level_stub);
+			g_shutdown_game_hook.create(0x1403A0DF0, &g_shutdown_game_stub);
 
-			scr_set_thread_position_hook.create(SELECT_VALUE(0x1403D3560, 0x14042E360), &scr_set_thread_position_stub);
-			process_script_hook.create(SELECT_VALUE(0x1403DC870, 0x1404378C0), &process_script_stub);
+			scr_set_thread_position_hook.create(0x14042E360, &scr_set_thread_position_stub);
+			process_script_hook.create(0x1404378C0, &process_script_stub);
 			sl_get_canonical_string_hook.create(game::SL_GetCanonicalString, &sl_get_canonical_string_stub);
 
-			if (!game::environment::is_sp())
-			{
-				// Make some room for pre_main hook
-				utils::hook::jump(0x1402084A0, has_config_string_index);
+			// Make some room for pre_main hook
+			utils::hook::jump(0x1402084A0, has_config_string_index);
 
-				// Allow precaching anytime
-				utils::hook::jump(0x1402084A5, is_pre_main_stub);
-				utils::hook::set<uint16_t>(0x1402084D0, 0xD3EB); // jump to 0x1402084A5
-				g_find_config_string_index.create(0x140161F90, &g_find_config_string_index_stub);
-			}
+			// Allow precaching anytime
+			utils::hook::jump(0x1402084A5, is_pre_main_stub);
+			utils::hook::set<uint16_t>(0x1402084D0, 0xD3EB); // jump to 0x1402084A5
+			g_find_config_string_index.create(0x140161F90, &g_find_config_string_index_stub);
 		}
 	};
 }

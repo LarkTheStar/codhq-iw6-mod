@@ -40,9 +40,8 @@ namespace branding
 
 			localized_strings::override("LUA_MENU_LEGAL_COPYRIGHT", "iw6-mod: " VERSION " by AlterWare.\n");
 
-			utils::hook::call(SELECT_VALUE(0x1403BDABA, 0x140414424), dvar_set_string_stub);
-			ui_get_formatted_build_number_hook.create(
-				SELECT_VALUE(0x140415FD0, 0x1404D7C00), ui_get_formatted_build_number_stub);
+			utils::hook::call(0x140414424, dvar_set_string_stub);
+			ui_get_formatted_build_number_hook.create(0x1404D7C00, ui_get_formatted_build_number_stub);
 
 			scheduler::loop([]()
 			{

@@ -70,7 +70,7 @@ namespace scripting
 	script_function get_function_by_index(const std::uint32_t index)
 	{
 		static const auto function_table = &gsc::func_table;
-		static const auto method_table = SELECT_VALUE(0x144E1F9E0, 0x1446B8A90);
+		static const auto method_table = 0x1446B8A90;
 
 		if (index <= 0x1000)
 		{

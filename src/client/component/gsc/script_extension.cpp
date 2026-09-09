@@ -200,7 +200,7 @@ namespace gsc
 			}
 
 			console::warn("******* script runtime error ********\n");
-			const auto opcode_id = *reinterpret_cast<std::uint8_t*>(SELECT_VALUE(0x1455BE740, 0x144D57840));
+			const auto opcode_id = *reinterpret_cast<std::uint8_t*>(0x144D57840);
 
 			const std::string error = gsc_error_msg.has_value() ? std::format(": {}", gsc_error_msg.value()) : std::string();
 
@@ -360,21 +360,21 @@ namespace gsc
 	public:
 		void post_unpack() override
 		{
-			utils::hook::set<game::BuiltinFunction>(SELECT_VALUE(0x14086F468, 0x1409E6CE8), scr_print);
-			utils::hook::set<game::BuiltinFunction>(SELECT_VALUE(0x14086F480, 0x1409E6D00), scr_print_ln);
+			utils::hook::set<game::BuiltinFunction>(0x1409E6CE8, scr_print);
+			utils::hook::set<game::BuiltinFunction>(0x1409E6D00, scr_print_ln);
 
-			utils::hook::set<std::uint32_t>(SELECT_VALUE(0x1403D353B + 1, 0x14042E33B + 1), 0x1000); // Scr_RegisterFunction
+			utils::hook::set<std::uint32_t>(0x14042E33B + 1, 0x1000); // Scr_RegisterFunction
 
-			utils::hook::set<std::uint32_t>(SELECT_VALUE(0x1403D3542 + 4, 0x14042E342 + 4), RVA(&func_table)); // Scr_RegisterFunction
-			// utils::hook::set<std::uint32_t>(SELECT_VALUE(0x1403E0BDD + 3, 0x14043BBBE + 3), RVA(&func_table)); // VM_Execute_0
-			utils::hook::inject(SELECT_VALUE(0x1403D38E4 + 3, 0x14042E734 + 3), &func_table); // Scr_BeginLoadScripts
+			utils::hook::set<std::uint32_t>(0x14042E342 + 4, RVA(&func_table)); // Scr_RegisterFunction
+			// utils::hook::set<std::uint32_t>(0x14043BBBE + 3, RVA(&func_table)); // VM_Execute_0
+			utils::hook::inject(0x14042E734 + 3, &func_table); // Scr_BeginLoadScripts
 
-			utils::hook::nop(SELECT_VALUE(0x1403E0BDD + 5, 0x14043BBBE + 5), 2);
-			utils::hook::call(SELECT_VALUE(0x1403E0BDD, 0x14043BBBE), vm_call_builtin_function);
+			utils::hook::nop(0x14043BBBE + 5, 2);
+			utils::hook::call(0x14043BBBE, vm_call_builtin_function);
 
-			utils::hook::call(SELECT_VALUE(0x1403D391F, 0x14042E76F), scr_get_function_stub);
+			utils::hook::call(0x14042E76F, scr_get_function_stub);
 
-			utils::hook::call(SELECT_VALUE(0x1403E1ED0, 0x14043CEB1), vm_error_stub);
+			utils::hook::call(0x14043CEB1, vm_error_stub);
 
 			add_function("replacefunc", []
 			{
@@ -391,11 +391,6 @@ namespace gsc
 				const auto* cmd = game::Scr_GetString(0);
 				command::execute(cmd);
 			});
-
-			if (game::environment::is_sp())
-			{
-				return;
-			}
 
 			utils::hook::set<game::BuiltinFunction>(0x1409E6E38, assert_ex_cmd);
 			utils::hook::set<game::BuiltinFunction>(0x1409E6E50, assert_msg_cmd);

@@ -143,15 +143,16 @@ namespace fastfiles
 	public:
 		void post_unpack() override
 		{
-			db_try_load_x_file_internal_hook.create(SELECT_VALUE(0x140275850, 0x1403237F0), &db_try_load_x_file_internal);
+			db_try_load_x_file_internal_hook.create(0x1403237F0, &db_try_load_x_file_internal);
 
 			db_find_x_asset_header_hook.create(game::DB_FindXAssetHeader, db_find_x_asset_header_stub);
 			dvars::g_dump_scripts = game::Dvar_RegisterBool("g_dumpScripts", false, game::DVAR_FLAG_NONE, "Dump GSC scripts to binary format");
 			dvars::g_dump_string_tables = game::Dvar_RegisterBool("g_dumpStringTables", false, game::DVAR_FLAG_NONE, "Dump CSV files");
 
-			utils::hook::call(SELECT_VALUE(0x1402752DF, 0x140156350), p_mem_free_stub);
-			utils::hook::call(SELECT_VALUE(0x140276004, 0x140324259), p_mem_free_stub);
+			utils::hook::call(0x140156350, p_mem_free_stub);
+			utils::hook::call(0x140324259, p_mem_free_stub);
 
+			// who asked for this this ?
 			command::add("materiallist", [](const command::params& params)
 			{
 				game::DB_EnumXAssets_FastFile(game::ASSET_TYPE_MATERIAL, [](const game::XAssetHeader header, void*)
@@ -163,17 +164,14 @@ namespace fastfiles
 				}, nullptr, false);
 			});
 
-			if (!game::environment::is_sp())
-			{
-				reallocate_asset_pool(game::ASSET_TYPE_WEAPON, 320);
+			reallocate_asset_pool(game::ASSET_TYPE_WEAPON, 320);
 
-				// Fixes ("Exceeded limit of 16 'font' assets.") new steam files use a 32 font pool (2026)
-				reallocate_asset_pool(game::ASSET_TYPE_FONT, 32);
+			// Fixes ("Exceeded limit of 16 'font' assets.") new steam files use a 32 font pool (2026)
+			reallocate_asset_pool(game::ASSET_TYPE_FONT, 32);
 
-				// Allow loading of unsigned fastfiles
-				utils::hook::set<uint8_t>(0x1402FBF23, 0xEB); // DB_LoadXFile
-				utils::hook::nop(0x1402FC445, 2); // DB_SetFileLoadCompressor
-			}
+			// Allow loading of unsigned fastfiles
+			utils::hook::set<uint8_t>(0x1402FBF23, 0xEB); // DB_LoadXFile
+			utils::hook::nop(0x1402FC445, 2); // DB_SetFileLoadCompressor
 		}
 	};
 }

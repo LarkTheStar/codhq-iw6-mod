@@ -65,30 +65,6 @@ namespace gameplay
 			a.jmp(0x140383796);
 		});
 
-		const auto pm_bouncing_stub_sp = utils::hook::assemble([](utils::hook::assembler& a)
-		{
-			const auto no_bounce = a.newLabel();
-			const auto loc_14046ED26 = a.newLabel();
-
-			a.push(rax);
-
-			a.mov(rax, qword_ptr(reinterpret_cast<int64_t>(&dvars::pm_bouncing)));
-			a.mov(al, byte_ptr(rax, 0x10));
-			a.cmp(ptr(rbp, -0x40), al);
-
-			a.pop(rax);
-			a.jz(no_bounce);
-			a.jmp(0x14046EC7E);
-
-			a.bind(no_bounce);
-			a.cmp(ptr(rbp, -0x80), r13d);
-			a.jnz(loc_14046ED26);
-			a.jmp(0x14046EC6C);
-
-			a.bind(loc_14046ED26);
-			a.jmp(0x14046ED26);
-		});
-
 		const auto pm_bouncing_stub_mp = utils::hook::assemble([](utils::hook::assembler& a)
 		{
 			const auto no_bounce = a.newLabel();
@@ -327,21 +303,13 @@ namespace gameplay
 		void post_unpack() override
 		{
 			// Implement bouncing dvar
-			if (game::environment::is_sp())
-			{
-				utils::hook::nop(0x14046EC5C, 16);
-			}
-
-			utils::hook::jump(
-				SELECT_VALUE(0x14046EC5C, 0x140228FFF), SELECT_VALUE(pm_bouncing_stub_sp, pm_bouncing_stub_mp), true);
+			utils::hook::jump(0x140228FFF, pm_bouncing_stub_mp, true);
 			dvars::pm_bouncing = game::Dvar_RegisterBool("pm_bouncing", false,
 			                                             game::DVAR_FLAG_REPLICATED, "Enable bouncing");
 
 			dvars::player_sustainAmmo = game::Dvar_RegisterBool("player_sustainAmmo", false,
 				game::DVAR_FLAG_REPLICATED, "Firing weapon will not decrease clip ammo.");
-			pm_weapon_use_ammo_hook.create(SELECT_VALUE(0x140479640, 0x140238A90), &pm_weapon_use_ammo_stub);
-
-			if (game::environment::is_sp()) return;
+			pm_weapon_use_ammo_hook.create(0x140238A90, &pm_weapon_use_ammo_stub);
 
 			// Implement player ejection dvar
 			dvars::g_playerEjection = game::Dvar_RegisterBool("g_playerEjection", true, game::DVAR_FLAG_REPLICATED, "Flag whether player ejection is on or off");

@@ -56,11 +56,6 @@ namespace game
 			return get_mode() == launcher::mode::multiplayer;
 		}
 
-		bool is_sp()
-		{
-			return get_mode() == launcher::mode::singleplayer;
-		}
-
 		void set_mode(const launcher::mode _mode)
 		{
 			mode = _mode;
@@ -75,9 +70,6 @@ namespace game
 				return "Dedicated Server";
 
 			case launcher::mode::multiplayer:
-				return "Multiplayer";
-
-			case launcher::mode::singleplayer:
 				return "Multiplayer";
 
 			case launcher::mode::none:

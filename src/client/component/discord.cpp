@@ -37,7 +37,7 @@ namespace discord
 
 			if (!game::CL_IsCgameInitialized())
 			{
-				discord_presence.details = game::environment::is_sp() ? "Singleplayer" : "Multiplayer";
+				discord_presence.details = "Multiplayer";
 				discord_presence.state = "Main Menu";
 
 				discord_presence.partySize = 0;
@@ -47,8 +47,6 @@ namespace discord
 			}
 			else
 			{
-				if (game::environment::is_sp()) return;
-
 				const auto* gametype = game::UI_LocalizeGametype(game::Dvar_FindVar("ui_gametype")->current.string);
 				const auto* map = game::UI_LocalizeMapname(game::Dvar_FindVar("ui_mapname")->current.string);
 

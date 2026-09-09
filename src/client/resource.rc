@@ -74,7 +74,7 @@ BEGIN
             VALUE "FileDescription", "iw6-mod"
             VALUE "FileVersion", VERSION_FILE
             VALUE "InternalName", "iw6-mod"
-            VALUE "LegalCopyright", "Copyright (C) 2023 AlterWare. All rights reserved."
+            VALUE "LegalCopyright", "Copyright (C) 2026 AlterWare. All rights reserved."
             VALUE "Licence", "GPLv3"
             VALUE "Info", "https://alterware.dev"
             VALUE "OriginalFilename", "iw6-mod.exe"

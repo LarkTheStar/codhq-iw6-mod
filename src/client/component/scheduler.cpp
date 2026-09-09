@@ -149,7 +149,7 @@ namespace scheduler
 	{
 		schedule([=]()
 		{
-			const auto dw_init = game::environment::is_sp() || game::Live_SyncOnlineDataFlags(0) == 0;
+			const auto dw_init = game::Live_SyncOnlineDataFlags(0) == 0;
 			if (dw_init && game::Sys_IsDatabaseReady2())
 			{
 				once(callback, type, delay);
@@ -177,10 +177,10 @@ namespace scheduler
 
 		void post_unpack() override
 		{
-			r_end_frame_hook.create(SELECT_VALUE(0x140534860, 0x140601AA0), scheduler::r_end_frame_stub);
+			r_end_frame_hook.create(0x140601AA0, scheduler::r_end_frame_stub);
 
-			utils::hook::call(SELECT_VALUE(0x1403BC922, 0x140413142), scheduler::main_frame_stub);
-			utils::hook::call(SELECT_VALUE(0x1403185FD, 0x1403A0AF9), scheduler::server_frame_stub);
+			utils::hook::call(0x140413142, scheduler::main_frame_stub);
+			utils::hook::call(0x1403A0AF9, scheduler::server_frame_stub);
 		}
 
 		void pre_destroy() override

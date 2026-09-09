@@ -224,26 +224,15 @@ namespace gsc
 			load(base_dir);
 
 			const auto* map_name = game::Dvar_FindVar("mapname");
+	
+			const std::filesystem::path game_folder = "mp";
 
-			if (game::environment::is_sp())
-			{
-				const std::filesystem::path game_folder = "sp";
+			load(base_dir / game_folder);
 
-				load(base_dir / game_folder);
+			load(base_dir / game_folder / map_name->current.string);
 
-				load(base_dir / game_folder / map_name->current.string);
-			}
-			else
-			{
-				const std::filesystem::path game_folder = "mp";
-
-				load(base_dir / game_folder);
-
-				load(base_dir / game_folder / map_name->current.string);
-
-				const auto* game_type = game::Dvar_FindVar("g_gametype");
-				load(base_dir / game_folder / game_type->current.string);
-			}
+			const auto* game_type = game::Dvar_FindVar("g_gametype");
+			load(base_dir / game_folder / game_type->current.string);	
 		}
 
 		int db_is_x_asset_default(game::XAssetType type, const char* name)
@@ -369,14 +358,14 @@ namespace gsc
 				return {{}, script_data};
 			});
 
-			utils::hook::invoke<void>(SELECT_VALUE(0x1403D3860, 0x14042E6B0));
+			utils::hook::invoke<void>(0x14042E6B0);
 		}
 
 		void scr_end_load_scripts_stub()
 		{
 			gsc_ctx->cleanup();
 
-			utils::hook::invoke<void>(SELECT_VALUE(0x140603C00, 0x14042E7E0));
+			utils::hook::invoke<void>(0x14042E7E0);
 		}
 	}
 
@@ -408,17 +397,17 @@ namespace gsc
 
 		void post_unpack() override
 		{
-			dvars::com_developer = reinterpret_cast<game::dvar_t**>(SELECT_VALUE(0x141603850, 0x1419A9700));
+			dvars::com_developer = reinterpret_cast<game::dvar_t**>(0x1419A9700);
 
 			// Load our scripts with an uncompressed stack
-			utils::hook::call(SELECT_VALUE(0x1403DC8F0, 0x140437940), db_get_raw_buffer_stub);
+			utils::hook::call(0x140437940, db_get_raw_buffer_stub);
 
-			utils::hook::call(SELECT_VALUE(0x14032D1E0, 0x1403CCED9), scr_begin_load_scripts_stub); // GScr_LoadScripts
-			utils::hook::call(SELECT_VALUE(0x14032D345, 0x1403CD08D), scr_end_load_scripts_stub); // GScr_LoadScripts
+			utils::hook::call(0x1403CCED9, scr_begin_load_scripts_stub); // GScr_LoadScripts
+			utils::hook::call(0x1403CD08D, scr_end_load_scripts_stub); // GScr_LoadScripts
 
 			// ProcessScript
-			utils::hook::call(SELECT_VALUE(0x1403DC887, 0x1404378D7), find_script);
-			utils::hook::call(SELECT_VALUE(0x1403DC897, 0x1404378E7), db_is_x_asset_default);
+			utils::hook::call(0x1404378D7, find_script);
+			utils::hook::call(0x1404378E7, db_is_x_asset_default);
 
 			dvars::com_developer_script = game::Dvar_RegisterBool("developer_script", false, game::DVAR_FLAG_NONE, "Enable developer script comments");
 
@@ -430,21 +419,12 @@ namespace gsc
 				}
 			});
 
-			if (game::environment::is_sp())
-			{
-				utils::hook::call(0x14034996F, g_scr_load_script_and_label_stub);
+			// GScr_LoadScripts
+			utils::hook::call(0x1403CD009, gscr_load_game_type_script_stub);
 
-				utils::hook::call(0x140316591, scr_load_level_singleplayer_stub);
-			}
-			else
-			{
-				// GScr_LoadScripts
-				utils::hook::call(0x1403CD009, gscr_load_game_type_script_stub);
-
-				// Exec script handles
-				utils::hook::call(0x14039F64E, g_load_structs_stub);
-				utils::hook::call(0x14039F653, scr_load_level_multiplayer_stub);
-			}
+			// Exec script handles
+			utils::hook::call(0x14039F64E, g_load_structs_stub);
+			utils::hook::call(0x14039F653, scr_load_level_multiplayer_stub);
 		}
 	};
 }

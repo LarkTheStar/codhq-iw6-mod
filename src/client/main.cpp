@@ -1,5 +1,4 @@
 #include <std_include.hpp>
-#include "launcher/launcher.hpp"
 #include "loader/loader.hpp"
 #include "loader/component_loader.hpp"
 #include "game/game.hpp"
@@ -109,11 +108,6 @@ launcher::mode detect_mode_from_arguments()
 		return launcher::mode::multiplayer;
 	}
 
-	if (utils::flags::has_flag("singleplayer"))
-	{
-		return launcher::mode::singleplayer;
-	}
-
 	return launcher::mode::none;
 }
 
@@ -153,9 +147,6 @@ FARPROC load_binary(const launcher::mode mode)
 	case launcher::mode::server:
 	case launcher::mode::multiplayer:
 		binary = "iw6mp64_ship.exe";
-		break;
-	case launcher::mode::singleplayer:
-		binary = "iw6sp64_ship.exe";
 		break;
 	case launcher::mode::none:
 	default:
@@ -277,9 +268,7 @@ int main()
 			auto mode = detect_mode_from_arguments();
 			if (mode == launcher::mode::none)
 			{
-				const launcher launcher;
-				mode = launcher.run();
-				if (mode == launcher::mode::none) return 0;
+				mode = launcher::mode::multiplayer;
 			}
 
 			game::environment::set_mode(mode);
