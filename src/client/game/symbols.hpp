@@ -314,6 +314,8 @@ namespace game
 
 	WEAK symbol<DB_LoadData> g_load{0x1418CF4A0, 0x141EEFBA0};
 
+	WEAK symbol<float> com_codeTimeScale{0x0, 0x1445CEF84};
+
 	WEAK symbol<WinVars_t> g_wv{0x145A7BAD0, 0x147AD2630};
 	WEAK symbol<WinMouseVars_t> s_wmv{0x145A73750, 0x147AC9D78};
 

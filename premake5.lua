@@ -257,7 +257,7 @@ if os.getenv("CI") then
 	defines {"CI"}
 end
 
-flags {"NoIncrementalLink", "NoMinimalRebuild", "MultiProcessorCompile", "No64BitChecks"}
+multiprocessorcompile "On"
 
 buildoptions {"/utf-8"}
 
