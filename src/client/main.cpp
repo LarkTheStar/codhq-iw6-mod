@@ -54,7 +54,7 @@ LONG WINAPI exception_handler(PEXCEPTION_POINTERS exception_info)
 		| MiniDumpWithThreadInfo;
 
 	CreateDirectoryA("minidumps", nullptr);
-	const auto* file_name = utils::string::va("minidumps\\iw6-mod_%s_%s.dmp", SHORTVERSION, get_current_date());
+	const auto* file_name = utils::string::va("minidumps\\codhq-iw6_%s_%s.dmp", SHORTVERSION, get_current_date());
 	constexpr auto file_share = FILE_SHARE_READ | FILE_SHARE_WRITE;
 
 	const auto file_handle = CreateFileA(file_name, GENERIC_WRITE | GENERIC_READ, file_share, nullptr,
@@ -244,8 +244,32 @@ void apply_environment()
 	SetDllDirectoryA(buffer);
 }
 
+namespace
+{
+	void print_version()
+	{
+		// The client is a GUI binary, so --version only has somewhere to go when the setup
+		// utility or a shell started it and attached a console.
+		const std::string text = std::format("codhq {}\nCodHQ IW6, based on iw6-mod by AlterWare (GPL-3.0)\n", VERSION);
+
+		if (!AttachConsole(ATTACH_PARENT_PROCESS))
+		{
+			return;
+		}
+
+		DWORD written{};
+		WriteConsoleA(GetStdHandle(STD_OUTPUT_HANDLE), text.data(), static_cast<DWORD>(text.size()), &written, nullptr);
+	}
+}
+
 int main()
 {
+	if (utils::flags::has_flag("version"))
+	{
+		print_version();
+		return 0;
+	}
+
 	AddVectoredExceptionHandler(0, exception_handler);
 	SetProcessDEPPolicy(PROCESS_DEP_ENABLE);
 

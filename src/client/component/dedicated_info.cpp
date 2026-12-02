@@ -19,7 +19,7 @@ namespace dedicated_info
 
 			scheduler::once([]()
 			{
-				console::set_title("iw6-mod Dedicated Server");
+				console::set_title("CodHQ IW6 Dedicated Server");
 				console::set_size(800, 600);
 			});
 
@@ -28,7 +28,7 @@ namespace dedicated_info
 				const auto* sv_running = game::Dvar_FindVar("sv_running");
 				if (!sv_running || !sv_running->current.enabled)
 				{
-					console::set_title("iw6-mod Dedicated Server");
+					console::set_title("CodHQ IW6 Dedicated Server");
 					return;
 				}
 

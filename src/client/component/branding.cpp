@@ -18,7 +18,7 @@ namespace branding
 
 		void dvar_set_string_stub(game::dvar_t* dvar, const char* string)
 		{
-			game::Dvar_SetString(dvar, utils::string::va("iw6-mod %s (game %s)", VERSION, string));
+			game::Dvar_SetString(dvar, utils::string::va("CodHQ IW6 %s (game %s)", VERSION, string));
 		}
 
 		const char* ui_get_formatted_build_number_stub()
@@ -39,13 +39,13 @@ namespace branding
 				return;
 			}
 
-			localized_strings::override("LUA_MENU_LEGAL_COPYRIGHT", "iw6-mod: " VERSION " by AlterWare.\n");
+			localized_strings::override("LUA_MENU_LEGAL_COPYRIGHT", "CodHQ IW6 " VERSION ". Based on iw6-mod by AlterWare (GPL-3.0).\n");
 
 			utils::hook::call(SELECT_VALUE(0x1403BDABA, 0x140414424), dvar_set_string_stub);
 			ui_get_formatted_build_number_hook.create(
 				SELECT_VALUE(0x140415FD0, 0x1404D7C00), ui_get_formatted_build_number_stub);
 
-			dvars::ui_showBranding = game::Dvar_RegisterBool("ui_showBranding", false, game::DVAR_FLAG_SAVED, "Show IW6x branding at the top left in-game");
+			dvars::ui_showBranding = game::Dvar_RegisterBool("ui_showBranding", false, game::DVAR_FLAG_SAVED, "Show CodHQ IW6 branding at the top left in-game");
 
 			scheduler::loop([]()
 			{
@@ -58,7 +58,7 @@ namespace branding
 				const auto y = 0;
 				const auto scale = 0.5f;
 				float color[4] = {0.666f, 0.666f, 0.666f, 0.666f};
-				const auto* text = "iw6-mod: " VERSION;
+				const auto* text = "CodHQ IW6: " VERSION;
 
 				auto* font = game::R_RegisterFont("fonts/normalfont");
 				if (!font) return;

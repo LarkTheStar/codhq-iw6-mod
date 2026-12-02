@@ -71,7 +71,7 @@ namespace splash
 			{
 				ShowWindow(this->window_, SW_HIDE);
 				DestroyWindow(this->window_);
-				UnregisterClassA("iw6-mod Splash Screen", utils::nt::library{});
+				UnregisterClassA("CodHQ IW6 Splash Screen", utils::nt::library{});
 			}
 		}
 
@@ -90,7 +90,7 @@ namespace splash
 			wnd_class.hIcon = LoadIconA(self, reinterpret_cast<LPCSTR>(102));
 			wnd_class.hCursor = LoadCursorA(nullptr, IDC_APPSTARTING);
 			wnd_class.hbrBackground = reinterpret_cast<HBRUSH>(6);
-			wnd_class.lpszClassName = "iw6-mod Splash Screen";
+			wnd_class.lpszClassName = "CodHQ IW6 Splash Screen";
 
 			if (RegisterClassA(&wnd_class))
 			{
@@ -99,7 +99,7 @@ namespace splash
 
 				if (image_)
 				{
-					this->window_ = CreateWindowExA(WS_EX_APPWINDOW, "iw6-mod Splash Screen", "iw6-mod",
+					this->window_ = CreateWindowExA(WS_EX_APPWINDOW, "CodHQ IW6 Splash Screen", "CodHQ IW6",
 					                                WS_POPUP | WS_SYSMENU,
 					                                (x_pixels - 320) / 2, (y_pixels - 100) / 2, 320, 100, nullptr,
 					                                nullptr,

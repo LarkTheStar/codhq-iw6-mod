@@ -17,7 +17,7 @@ namespace demonware
 	{
 		std::string get_motd_text()
 		{
-			return "Welcome to iw6-mod. Did you know aiming down sights increases accuracy? Online Interactions Not Rated by the ESRB.";
+			return "Welcome to CodHQ IW6. Did you know aiming down sights increases accuracy? Online Interactions Not Rated by the ESRB.";
 		}
 	}
 

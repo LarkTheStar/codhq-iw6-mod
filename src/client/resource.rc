@@ -70,15 +70,15 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "CompanyName", "AlterWare"
-            VALUE "FileDescription", "iw6-mod"
+            VALUE "CompanyName", "CodHQ"
+            VALUE "FileDescription", "CodHQ IW6"
             VALUE "FileVersion", VERSION_FILE
-            VALUE "InternalName", "iw6-mod"
-            VALUE "LegalCopyright", "Copyright (C) 2023 AlterWare. All rights reserved."
+            VALUE "InternalName", "codhq-iw6x"
+            VALUE "LegalCopyright", "Copyright (C) 2026 CodHQ. Based on iw6-mod, Copyright (C) 2023 AlterWare."
             VALUE "Licence", "GPLv3"
-            VALUE "Info", "https://alterware.dev"
-            VALUE "OriginalFilename", "iw6-mod.exe"
-            VALUE "ProductName", "iw6-mod"
+            VALUE "Info", "https://github.com/LarkTheStar/codhq-iw6-mod"
+            VALUE "OriginalFilename", "iw6x.exe"
+            VALUE "ProductName", "CodHQ IW6"
             VALUE "ProductVersion", VERSION_PRODUCT
         END
     END

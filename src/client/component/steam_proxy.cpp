@@ -47,7 +47,7 @@ namespace steam_proxy
 			try
 			{
 				const std::string game_type = game::environment::is_sp() ? "singleplayer" : "multiplayer";
-				state_ = this->start_mod("\xF0\x9F\x92\x8E" " iw6-mod: " + (game_type), game::environment::is_sp() ? 209160 : 209170);
+				state_ = this->start_mod("\xF0\x9F\x92\x8E" " CodHQ IW6: " + (game_type), game::environment::is_sp() ? 209160 : 209170);
 			}
 			catch (const std::exception& ex)
 			{

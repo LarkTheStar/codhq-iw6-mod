@@ -13,7 +13,7 @@
 
 #include <version.hpp>
 
-#define UPDATE_SERVER "https://github.com/CBServers/updater/raw/main/updater/"
+#define UPDATE_SERVER "https://github.com/LarkTheStar/codhq-iw6-mod/raw/updater/updater/"
 
 #define UPDATE_FILE_MAIN UPDATE_SERVER "iw6x.json"
 #define UPDATE_FOLDER_MAIN UPDATE_SERVER "iw6x/"
