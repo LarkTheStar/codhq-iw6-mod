@@ -163,12 +163,16 @@ namespace fastfiles
 				}, nullptr, false);
 			});
 
+			// Localized game files need the bigger font pool too, in singleplayer as well
+			// (CB PR #4). Fixes "Exceeded limit of 16 'font' assets." with the 2026 files.
+			if (game::g_poolSize[game::ASSET_TYPE_FONT] < 32)
+			{
+				reallocate_asset_pool(game::ASSET_TYPE_FONT, 32);
+			}
+
 			if (!game::environment::is_sp())
 			{
 				reallocate_asset_pool(game::ASSET_TYPE_WEAPON, 320);
-
-				// Fixes ("Exceeded limit of 16 'font' assets.") new steam files use a 32 font pool (2026)
-				reallocate_asset_pool(game::ASSET_TYPE_FONT, 32);
 
 				// Allow loading of unsigned fastfiles
 				utils::hook::set<uint8_t>(0x1402FBF23, 0xEB); // DB_LoadXFile

@@ -8,6 +8,30 @@
 
 namespace dvars
 {
+	namespace
+	{
+		// The game's own language dvar, read from localization.txt beside iw6x.exe, so the
+		// language can be picked by native id instead of being forced by the dvar default.
+		// CB PR #4; the file is created with English so it can be edited in place.
+		int read_loc_language(const int min, const int max)
+		{
+			constexpr auto* file_name = "localization.txt";
+
+			int language{};
+			if (std::ifstream file{file_name}; file >> language && language >= min && language <= max)
+			{
+				return language;
+			}
+
+			if (!std::filesystem::exists(file_name))
+			{
+				std::ofstream{file_name} << "0\n";
+			}
+
+			return min > 0 ? min : 0;
+		}
+	}
+
 	struct dvar_base
 	{
 		unsigned int flags{};
@@ -108,6 +132,11 @@ namespace dvars
 
 	game::dvar_t* dvar_register_int_stub(const char* name, int value, int min, int max, unsigned int flags, const char* description)
 	{
+		if (std::strcmp(name, "loc_language") == 0)
+		{
+			value = read_loc_language(min, max);
+		}
+
 		auto* var = find_dvar(override::register_int_overrides, name);
 		if (var)
 		{
