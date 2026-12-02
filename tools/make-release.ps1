@@ -63,8 +63,26 @@ $utility = foreach ($file in $files) {
 
 $zipPath = Join-Path $OutDir 'iw6x-codhq.zip'
 if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
+# Entries are written by hand so their names use '/' rather than the '\' that
+# CreateFromDirectory writes on Windows; every tool that reads the zip expects a path.
+Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-[IO.Compression.ZipFile]::CreateFromDirectory($stage, $zipPath, [IO.Compression.CompressionLevel]::Optimal, $false)
+$zipStream = [IO.File]::Open($zipPath, [IO.FileMode]::Create)
+$archive = New-Object System.IO.Compression.ZipArchive($zipStream, [IO.Compression.ZipArchiveMode]::Create)
+try {
+    foreach ($file in @(Get-ChildItem -LiteralPath $stage -Recurse -File | Sort-Object FullName)) {
+        $name = $file.FullName.Substring($stage.Length + 1) -replace '\\', '/'
+        $entry = $archive.CreateEntry($name, [IO.Compression.CompressionLevel]::Optimal)
+        $entryStream = $entry.Open()
+        try {
+            $reader = [IO.File]::OpenRead($file.FullName)
+            try { $reader.CopyTo($entryStream) } finally { $reader.Dispose() }
+        } finally { $entryStream.Dispose() }
+    }
+} finally {
+    $archive.Dispose()
+    $zipStream.Dispose()
+}
 
 # Written without a BOM: the client's JSON parser rejects one.
 $utf8 = New-Object System.Text.UTF8Encoding $false
