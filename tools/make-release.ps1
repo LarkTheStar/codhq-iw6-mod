@@ -34,13 +34,19 @@ if (-not $Version) {
 if (-not (Test-Path -LiteralPath $Exe -PathType Leaf)) { throw "The client executable was not found at $Exe. Build it first." }
 if (-not (Test-Path -LiteralPath $Data -PathType Container)) { throw "The client data folder was not found at $Data." }
 
-$stage = Join-Path $OutDir 'stage'
+# Absolute from here on: entry names are sliced out of FullName, so a relative OutDir
+# would leave part of the working path in every name.
+$OutDir = [IO.Path]::GetFullPath($OutDir)
+$Exe = [IO.Path]::GetFullPath($Exe)
+$Data = [IO.Path]::GetFullPath($Data)
+$stage = [IO.Path]::GetFullPath((Join-Path $OutDir 'stage'))
 if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 $clientDir = Join-Path $stage 'iw6x'
 $null = New-Item -ItemType Directory -Path $clientDir -Force
 
 Copy-Item -LiteralPath $Exe -Destination (Join-Path $clientDir 'iw6x.exe') -Force
 Copy-Item -LiteralPath $Data -Destination (Join-Path $clientDir 'data') -Recurse -Force
+$clientDir = [IO.Path]::GetFullPath($clientDir)
 Set-Content -LiteralPath (Join-Path $stage 'iw6x-release.txt') -Value "CodHQ IW6 $Version" -Encoding UTF8
 
 function Get-Sha1([string]$Path) {
@@ -61,7 +67,7 @@ $utility = foreach ($file in $files) {
     , @($name, [int64]$file.Length, (Get-Sha1 $file.FullName))
 }
 
-$zipPath = Join-Path $OutDir 'iw6x-codhq.zip'
+$zipPath = [IO.Path]::GetFullPath((Join-Path $OutDir 'iw6x-codhq.zip'))
 if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
 # Entries are written by hand so their names use '/' rather than the '\' that
 # CreateFromDirectory writes on Windows; every tool that reads the zip expects a path.
