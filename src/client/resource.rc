@@ -105,8 +105,6 @@ DW_MOTD               RCDATA "resources/dw/motd.txt"
 DW_NEWSFEED           RCDATA "resources/dw/newsfeed.txt"
 DW_PLAYLISTS          RCDATA "resources/dw/playlists_tu14.aggr"
 
-MENU_MAIN             RCDATA "resources/main.html"
-
 #ifdef _DEBUG
 TLS_DLL               RCDATA "../../build/bin/x64/Debug/tlsdll.dll"
 #else

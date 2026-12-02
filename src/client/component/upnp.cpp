@@ -12,13 +12,15 @@
 
 #include <natupnp.h>
 
+#include <wrl/client.h>
+
 #include <mutex>
 
 namespace upnp
 {
 	namespace
 	{
-		constexpr auto MAPPING_DESCRIPTION = L"IW6x (CBServers)";
+		constexpr auto MAPPING_DESCRIPTION = L"CodHQ IW6";
 
 		game::dvar_t* nat_upnp{};
 
@@ -30,6 +32,42 @@ namespace upnp
 		uint16_t mapped_port{};
 		std::string external_ip{}; // router-reported WAN IP, may be empty on routers that don't expose it
 
+		// Minimal BSTR owner: ComPtr keeps ATL out of the build, and this covers the few strings UPNP hands back.
+		struct bstr
+		{
+			BSTR value{};
+
+			bstr() = default;
+			explicit bstr(const wchar_t* text) : value(SysAllocString(text)) {}
+			~bstr() { SysFreeString(value); }
+
+			bstr(const bstr&) = delete;
+			bstr& operator=(const bstr&) = delete;
+
+			bstr(bstr&& other) noexcept : value(other.value) { other.value = nullptr; }
+
+			bstr& operator=(bstr&& other) noexcept
+			{
+				if (this != &other)
+				{
+					SysFreeString(value);
+					value = other.value;
+					other.value = nullptr;
+				}
+
+				return *this;
+			}
+
+			BSTR* out() { return &value; }
+			operator BSTR() const { return value; }
+			explicit operator bool() const { return value != nullptr; }
+
+			std::wstring str() const
+			{
+				return value ? std::wstring(value, SysStringLen(value)) : std::wstring{};
+			}
+		};
+
 		// COM must be initialized per-thread; RPC_E_CHANGED_MODE means it already is (as STA), which is fine.
 		struct com_scope
 		{
@@ -39,9 +77,9 @@ namespace upnp
 		};
 
 		// Blocking (SSDP discovery can take seconds); async pipeline or shutdown only.
-		CComPtr<IStaticPortMappingCollection> get_mapping_collection()
+		Microsoft::WRL::ComPtr<IStaticPortMappingCollection> get_mapping_collection()
 		{
-			CComPtr<IUPnPNAT> nat_com{};
+			Microsoft::WRL::ComPtr<IUPnPNAT> nat_com{};
 			if (FAILED(CoCreateInstance(__uuidof(UPnPNAT), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&nat_com))) ||
 				!nat_com)
 			{
@@ -49,7 +87,7 @@ namespace upnp
 				return {};
 			}
 
-			CComPtr<IStaticPortMappingCollection> mappings{};
+			Microsoft::WRL::ComPtr<IStaticPortMappingCollection> mappings{};
 			if (FAILED(nat_com->get_StaticPortMappingCollection(&mappings)) || !mappings)
 			{
 				console::info("[upnp] no UPnP gateway found (disabled on the router?)\n");
@@ -62,35 +100,35 @@ namespace upnp
 		// Mappings have no lease; a crash leaks them forever, so drop any prior entry of ours first.
 		void remove_stale_mappings(IStaticPortMappingCollection* mappings)
 		{
-			CComPtr<IUnknown> enum_unknown{};
+			Microsoft::WRL::ComPtr<IUnknown> enum_unknown{};
 			if (FAILED(mappings->get__NewEnum(&enum_unknown)) || !enum_unknown)
 			{
 				return;
 			}
 
-			CComPtr<IEnumVARIANT> enumerator{};
-			if (FAILED(enum_unknown->QueryInterface(&enumerator)) || !enumerator)
+			Microsoft::WRL::ComPtr<IEnumVARIANT> enumerator{};
+			if (FAILED(enum_unknown->QueryInterface(IID_PPV_ARGS(&enumerator))) || !enumerator)
 			{
 				return;
 			}
 
-			std::vector<std::pair<long, CComBSTR>> stale;
+			std::vector<std::pair<long, bstr>> stale;
 			VARIANT item;
 			VariantInit(&item);
 			while (enumerator->Next(1, &item, nullptr) == S_OK)
 			{
-				CComPtr<IStaticPortMapping> mapping{};
+				Microsoft::WRL::ComPtr<IStaticPortMapping> mapping{};
 				if (item.vt == VT_DISPATCH && item.pdispVal &&
-					SUCCEEDED(item.pdispVal->QueryInterface(&mapping)) && mapping)
+					SUCCEEDED(item.pdispVal->QueryInterface(IID_PPV_ARGS(&mapping))) && mapping)
 				{
-					CComBSTR description{}, protocol{};
+					bstr description{}, protocol{};
 					long port{};
-					if (SUCCEEDED(mapping->get_Description(&description)) && description &&
-						wcscmp(description, MAPPING_DESCRIPTION) == 0 &&
+					if (SUCCEEDED(mapping->get_Description(description.out())) && description &&
+						description.str() == MAPPING_DESCRIPTION &&
 						SUCCEEDED(mapping->get_ExternalPort(&port)) &&
-						SUCCEEDED(mapping->get_Protocol(&protocol)) && protocol)
+						SUCCEEDED(mapping->get_Protocol(protocol.out())) && protocol)
 					{
-						stale.emplace_back(port, protocol);
+						stale.emplace_back(port, std::move(protocol));
 					}
 				}
 
@@ -110,7 +148,7 @@ namespace upnp
 			const auto mappings = get_mapping_collection();
 			if (mappings)
 			{
-				mappings->Remove(port, CComBSTR(L"UDP"));
+				mappings->Remove(port, bstr(L"UDP"));
 				console::info("[upnp] removed mapping for UDP port %hu\n", port);
 			}
 		}
@@ -127,14 +165,14 @@ namespace upnp
 				const auto mappings = get_mapping_collection();
 				if (mappings)
 				{
-					remove_stale_mappings(mappings);
+					remove_stale_mappings(mappings.Get());
 
 					const auto lan_ip = nat::get_local_ip();
-					CComPtr<IStaticPortMapping> mapping{};
+					Microsoft::WRL::ComPtr<IStaticPortMapping> mapping{};
 					const auto hr = lan_ip.empty()
 						? E_FAIL
-						: mappings->Add(port, CComBSTR(L"UDP"), port, CComBSTR(lan_ip.data()),
-							VARIANT_TRUE, CComBSTR(MAPPING_DESCRIPTION), &mapping);
+						: mappings->Add(port, bstr(L"UDP"), port, bstr(utils::string::convert(lan_ip).c_str()),
+							VARIANT_TRUE, bstr(MAPPING_DESCRIPTION), &mapping);
 					if (FAILED(hr) || !mapping)
 					{
 						console::warn("[upnp] mapping UDP port %hu failed (0x%08lX)\n", port, static_cast<unsigned long>(hr));
@@ -147,15 +185,15 @@ namespace upnp
 						{
 							console::warn("[upnp] router reassigned external port to %ld; dropping useless mapping\n",
 								actual_port);
-							mappings->Remove(actual_port, CComBSTR(L"UDP"));
+							mappings->Remove(actual_port, bstr(L"UDP"));
 							rejected = true;
 						}
 						else
 						{
-							CComBSTR wan{};
-							if (SUCCEEDED(mapping->get_ExternalIPAddress(&wan)) && wan)
+							bstr wan{};
+							if (SUCCEEDED(mapping->get_ExternalIPAddress(wan.out())) && wan)
 							{
-								wan_ip = utils::string::convert(std::wstring(wan.m_str));
+								wan_ip = utils::string::convert(wan.str());
 							}
 
 							console::info("[upnp] mapped UDP port %hu -> %s (WAN IP %s)\n", port, lan_ip.data(),

@@ -22,8 +22,6 @@
 
 #include <Windows.h>
 #include <MsHTML.h>
-#include <MsHtmHst.h>
-#include <ExDisp.h>
 #include <WinSock2.h>
 #include <WS2tcpip.h>
 #include <corecrt_io.h>
@@ -35,7 +33,6 @@
 #include <VersionHelpers.h>
 #include <Psapi.h>
 #include <urlmon.h>
-#include <atlbase.h>
 #include <iphlpapi.h>
 #include <wincrypt.h>
 

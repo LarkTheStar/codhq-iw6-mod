@@ -278,9 +278,9 @@ int main()
 			auto mode = detect_mode_from_arguments();
 			if (mode == launcher::mode::none)
 			{
-				const launcher launcher;
-				mode = launcher.run();
-				if (mode == launcher::mode::none) return 0;
+				// No mode passed: the setup utility's Play button always passes one, so this is
+				// just what double-clicking iw6x.exe does now that the mode picker is gone.
+				mode = launcher::mode::multiplayer;
 			}
 
 			game::environment::set_mode(mode);

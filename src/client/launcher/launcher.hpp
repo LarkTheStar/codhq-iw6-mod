@@ -1,6 +1,8 @@
 #pragma once
-#include "html/html_window.hpp"
 
+// The mode the client runs the game in. It used to be picked in an HTML window that lived
+// here; that window needed ATL and duplicated what the setup utility's Play button already
+// does, so the client takes the mode from the command line and defaults to multiplayer.
 class launcher final
 {
 public:
@@ -11,19 +13,4 @@ public:
 		multiplayer,
 		server,
 	};
-
-	launcher();
-
-	mode run() const;
-
-private:
-	mode mode_ = mode::none;
-
-	html_window main_window_;
-
-	void select_mode(mode mode);
-
-	void create_main_menu();
-
-	static std::string load_content(int res);
 };
