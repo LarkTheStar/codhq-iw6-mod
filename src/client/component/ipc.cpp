@@ -27,7 +27,7 @@ namespace ipc
 {
 	namespace
 	{
-		constexpr auto* PIPE_NAME = L"\\\\.\\pipe\\cbservers-launcher";
+		constexpr auto* PIPE_NAME = L"\\\\.\\pipe\\codhq-launcher";
 
 		std::atomic_bool stop_io{false};
 		std::atomic_bool force_resend{false};
@@ -232,11 +232,11 @@ namespace ipc
 
 			if (kind == "invite")
 			{
-				toast::show("INVITE", from + " invited you", "Accept in CB Launcher");
+				toast::show("INVITE", from + " invited you", "Accept in the CodHQ launcher");
 			}
 			else
 			{
-				toast::show("JOIN REQUEST", from + " wants to join", "Approve in CB Launcher to open your match");
+				toast::show("JOIN REQUEST", from + " wants to join", "Approve in the CodHQ launcher to open your match");
 			}
 		}
 

@@ -36,7 +36,24 @@ namespace utils::properties
 			CoTaskMemFree(path);
 		});
 
-		static auto appdata = std::filesystem::path(path) / "cbservers";
+		static auto appdata = std::filesystem::path(path) / "codhq";
+
+		// Older builds kept the keys under the CB folder; carry them forward once.
+		static const bool migrated = [&]
+		{
+			const auto legacy = std::filesystem::path(path) / "cbservers";
+			std::error_code ec;
+			if (!std::filesystem::exists(legacy, ec) || std::filesystem::exists(appdata, ec))
+			{
+				return false;
+			}
+
+			std::filesystem::copy(legacy, appdata,
+			                      std::filesystem::copy_options::recursive | std::filesystem::copy_options::skip_existing, ec);
+			return !ec;
+		}();
+
+		(void)migrated;
 		return appdata;
 	}
 }

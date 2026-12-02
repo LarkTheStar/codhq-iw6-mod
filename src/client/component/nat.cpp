@@ -5,7 +5,9 @@
 #include "command.hpp"
 #include "console.hpp"
 #include "nat.hpp"
+#include "host_endpoints.hpp"
 #include "network.hpp"
+#include "rendezvous.hpp"
 #include "party.hpp"
 #include "scheduler.hpp"
 #include "toast.hpp"
@@ -16,12 +18,7 @@
 #include <utils/cryptography.hpp>
 #include <utils/string.hpp>
 
-#include <atomic>
-#include <mutex>
-
-#include <ws2tcpip.h>
-#include <iphlpapi.h>
-#pragma comment(lib, "iphlpapi.lib")
+#include <utility>
 
 namespace nat
 {
@@ -33,6 +30,17 @@ namespace nat
 		game::dvar_t* auto_open_dvar{};
 
 		constexpr auto JOINED_TOKEN_GRACE = 15s;
+
+		// The only live implementation of the priv* rendezvous protocol, and therefore what ships: a
+		// fresh install must never start pointed at a host that does not resolve. Players can point
+		// elsewhere at runtime with rendezvousServerIP. See docs/rendezvous.md before changing this.
+		constexpr auto* RENDEZVOUS_DEFAULT_HOST = "master.cbservers.xyz";
+		constexpr auto* RENDEZVOUS_DEFAULT_PORT = "20810";
+
+		// Failover target for the shipped default only, and equal to it today, so it never fires. When
+		// the default moves to our own rendezvous, leave this on the live host so default users stay
+		// online if ours is down. Never applied to a player's own override (see get_rendezvous_server).
+		constexpr auto* RENDEZVOUS_BACKUP_HOST = RENDEZVOUS_DEFAULT_HOST;
 
 		// All state below is touched only on the main thread, so no locking is needed.
 		bool hosting_enabled{}; // host opted in via nat_host; mirrored into the nat_open dvar
@@ -58,11 +66,18 @@ namespace nat
 
 		punch_attempt punch{};
 
-		// The rendezvous DNS result, resolved off-thread; guarded by rendezvous_mutex.
-		std::mutex rendezvous_mutex;
-		std::string rendezvous_key;     // "host:port" the cache was resolved for
-		std::string rendezvous_numeric; // resolved "ip:port", empty if resolution failed
-		std::atomic_bool rendezvous_resolving{false};
+		// Endpoint selection lives in rendezvous.cpp so it can be driven without the game: the
+		// blocking DNS lookup runs on the async pipeline, never on the thread that calls it.
+		rendezvous::resolver rendezvous_resolver{
+			[](std::function<void()> task)
+			{
+				scheduler::once(task, scheduler::pipeline::async);
+			},
+			[](const std::string& configured, const std::string& backup)
+			{
+				console::warn("[nat] %s does not resolve; using %s for private matches\n",
+				              configured.data(), backup.data());
+			}};
 
 		// A listen-server private match: a local server is running, we're in-game (not the
 		// frontend menu, where SV_Loaded can also be true), and we're not a dedicated server.
@@ -71,26 +86,20 @@ namespace nat
 			return game::environment::is_mp() && game::SV_Loaded() && game::CL_IsCgameInitialized();
 		}
 
-		// Blocking; async pipeline only.
-		std::string resolve_ipv4(const std::string& host)
+		// The configured rendezvous endpoint, or the compiled defaults when the dvars are not ready.
+		std::pair<std::string, std::string> get_rendezvous_config()
 		{
-			addrinfo hints{};
-			hints.ai_family = AF_INET;
-			hints.ai_socktype = SOCK_DGRAM;
-
-			addrinfo* result = nullptr;
-			if (getaddrinfo(host.data(), nullptr, &hints, &result) != 0 || !result)
-			{
-				return {};
-			}
-
-			char buffer[INET_ADDRSTRLEN]{};
-			inet_ntop(AF_INET, &reinterpret_cast<sockaddr_in*>(result->ai_addr)->sin_addr, buffer, sizeof(buffer));
-			freeaddrinfo(result);
-			return buffer;
+			const std::string host = rendezvous_ip && rendezvous_ip->current.string
+				                         ? rendezvous_ip->current.string
+				                         : RENDEZVOUS_DEFAULT_HOST;
+			const std::string port = rendezvous_port && rendezvous_port->current.string
+				                         ? rendezvous_port->current.string
+				                         : RENDEZVOUS_DEFAULT_PORT;
+			return {host, port};
 		}
 
-		// Non-blocking: uses the cached DNS result and kicks an async resolve when it's missing/stale.
+		// Non-blocking: returns the cached endpoint, or hands a missing lookup to the async pipeline.
+		// The endpoint is whatever host actually answers, so a dead preferred host is never used.
 		bool get_rendezvous_server(game::netadr_s& address)
 		{
 			if (!rendezvous_ip || !rendezvous_port)
@@ -98,33 +107,16 @@ namespace nat
 				return false;
 			}
 
-			const std::string key = utils::string::va("%s:%s",
-				rendezvous_ip->current.string, rendezvous_port->current.string);
+			const auto [host, port] = get_rendezvous_config();
 
-			std::string numeric;
-			{
-				std::lock_guard<std::mutex> lock(rendezvous_mutex);
-				if (rendezvous_key == key)
-				{
-					numeric = rendezvous_numeric;
-				}
-			}
+			// Failover is for the shipped default only: a player who points at their own rendezvous must
+			// see that fail loudly, not have their token and LAN/VPN candidates quietly sent to a
+			// third-party server they did not choose.
+			const std::string backup = host == RENDEZVOUS_DEFAULT_HOST ? RENDEZVOUS_BACKUP_HOST : std::string{};
 
+			const auto numeric = rendezvous_resolver.endpoint(host, port, backup);
 			if (numeric.empty())
 			{
-				if (!rendezvous_resolving.exchange(true))
-				{
-					scheduler::once([key]
-					{
-						const auto sep = key.rfind(':');
-						const auto ip = resolve_ipv4(key.substr(0, sep));
-
-						std::lock_guard<std::mutex> lock(rendezvous_mutex);
-						rendezvous_key = key;
-						rendezvous_numeric = ip.empty() ? std::string{} : ip + key.substr(sep);
-						rendezvous_resolving = false;
-					}, scheduler::pipeline::async);
-				}
 				return false;
 			}
 
@@ -148,99 +140,6 @@ namespace nat
 			return 27016;
 		}
 
-		std::string make_address(const std::string& host, const uint16_t port)
-		{
-			if (host.empty() || port < 1024)
-			{
-				return {};
-			}
-
-			const auto parsed = network::address_from_string(utils::string::va("%s:%hu", host.data(), port));
-			if (!network::is_connectable_address(parsed))
-			{
-				return {};
-			}
-
-			return network::address_to_string(parsed);
-		}
-
-		std::string get_local_candidate()
-		{
-			const auto ip = get_local_ip();
-			if (ip.empty())
-			{
-				return {};
-			}
-
-			return ip + ":" + std::to_string(get_local_port());
-		}
-
-		// A Radmin (26.x) / Hamachi (25.x) address, if present; these VPNs bypass NAT.
-		std::string get_vpn_candidate()
-		{
-			ULONG length = 15000;
-			std::vector<unsigned char> buffer(length);
-			auto* adapter_info = reinterpret_cast<IP_ADAPTER_INFO*>(buffer.data());
-
-			if (GetAdaptersInfo(adapter_info, &length) == ERROR_BUFFER_OVERFLOW)
-			{
-				buffer.resize(length);
-				adapter_info = reinterpret_cast<IP_ADAPTER_INFO*>(buffer.data());
-			}
-
-			if (GetAdaptersInfo(adapter_info, &length) != NO_ERROR)
-			{
-				return {};
-			}
-
-			std::string radmin_ip;
-			std::string hamachi_ip;
-
-			for (auto* adapter = adapter_info; adapter; adapter = adapter->Next)
-			{
-				const std::string ip = adapter->IpAddressList.IpAddress.String;
-				if (ip == "0.0.0.0" || ip.empty())
-				{
-					continue;
-				}
-
-				if (ip.rfind("26.", 0) == 0)
-				{
-					radmin_ip = ip;
-				}
-				else if (ip.rfind("25.", 0) == 0)
-				{
-					hamachi_ip = ip;
-				}
-			}
-
-			const auto& vpn_ip = !radmin_ip.empty() ? radmin_ip : hamachi_ip;
-			return vpn_ip.empty() ? std::string{} : make_address(vpn_ip, get_local_port());
-		}
-
-		struct endpoint_candidates
-		{
-			std::string lan;
-			std::string vpn;
-		};
-
-		// LAN/VPN probes (socket + adapter enumeration) are syscall-heavy; refresh at most once a minute.
-		const endpoint_candidates& get_candidates()
-		{
-			static endpoint_candidates cached{};
-			static std::chrono::steady_clock::time_point expiry{};
-
-			const auto now = std::chrono::steady_clock::now();
-			if (now >= expiry)
-			{
-				cached.lan = get_local_candidate();
-				cached.vpn = get_vpn_candidate();
-				expiry = now + 60s;
-			}
-
-			return cached;
-		}
-
 		std::string generate_token()
 		{
 			uint8_t data[8]{};
@@ -257,24 +156,14 @@ namespace nat
 				return;
 			}
 
-			auto data = token;
-			const auto& candidates = get_candidates();
-			if (!candidates.lan.empty())
-			{
-				data += " " + candidates.lan;
-			}
-			if (!candidates.vpn.empty())
-			{
-				data += " " + candidates.vpn;
-			}
-
-			network::send(addr, command, data);
+			const auto candidates = host_endpoints::discover(get_local_port());
+			network::send_data(addr, rendezvous::build_packet(command, token, candidates.lan, candidates.vpn));
 		}
 
 		// Punching a candidate carrying one of our own IPs acks our own punch and connects us to ourselves.
 		bool is_own_address(const game::netadr_s& address)
 		{
-			const auto& own_candidates = get_candidates();
+			const auto own_candidates = host_endpoints::discover(get_local_port());
 			for (const auto& own : {own_candidates.lan, own_candidates.vpn})
 			{
 				if (own.empty())
@@ -517,31 +406,7 @@ namespace nat
 
 	std::string get_local_ip()
 	{
-		std::string ip;
-		const SOCKET sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-		if (sock != INVALID_SOCKET)
-		{
-			sockaddr_in target{};
-			target.sin_family = AF_INET;
-			target.sin_port = htons(53);
-			inet_pton(AF_INET, "8.8.8.8", &target.sin_addr);
-
-			if (connect(sock, reinterpret_cast<sockaddr*>(&target), sizeof(target)) == 0)
-			{
-				sockaddr_in local{};
-				int length = sizeof(local);
-				if (getsockname(sock, reinterpret_cast<sockaddr*>(&local), &length) == 0)
-				{
-					char buffer[INET_ADDRSTRLEN]{};
-					inet_ntop(AF_INET, &local.sin_addr, buffer, sizeof(buffer));
-					ip = buffer;
-				}
-			}
-
-			closesocket(sock);
-		}
-
-		return ip;
+		return host_endpoints::local_ip();
 	}
 
 	std::string current_token()
@@ -583,26 +448,19 @@ namespace nat
 
 	std::string get_host_endpoint()
 	{
-		// Gated on host_token so the advertised endpoint and join-secret token agree.
-		if (host_token.empty())
-		{
-			return {};
-		}
-
-		// Fallback priority when punching fails: public (port-forward) > VPN > LAN.
-		if (!observed_public_endpoint.empty())
-		{
-			return observed_public_endpoint;
-		}
-
-		const auto& candidates = get_candidates();
-		return !candidates.vpn.empty() ? candidates.vpn : candidates.lan;
+		// Gated on host_token so the advertised endpoint and join-secret token agree. The decision
+		// itself is rendezvous-free, so a dead rendezvous never disarms direct/LAN/VPN hosting.
+		return host_endpoints::preferred(!host_token.empty(), observed_public_endpoint,
+		                                 host_endpoints::discover(get_local_port()));
 	}
 
 	void get_rendezvous(std::string& host, int& port)
 	{
-		host = rendezvous_ip ? rendezvous_ip->current.string : "master.cbservers.xyz";
-		port = rendezvous_port ? atoi(rendezvous_port->current.string) : 20810;
+		// The configured host, as-is: the peer runs the same failover logic against the same default,
+		// so both sides reach the same server even while one of them is still resolving.
+		const auto [configured_host, configured_port] = get_rendezvous_config();
+		host = configured_host;
+		port = atoi(configured_port.data());
 	}
 
 	bool on_self_connect(const game::netadr_s& target)
@@ -665,9 +523,9 @@ namespace nat
 
 			scheduler::once([]
 			{
-				rendezvous_ip = game::Dvar_RegisterString("rendezvousServerIP", "master.cbservers.xyz",
+				rendezvous_ip = game::Dvar_RegisterString("rendezvousServerIP", RENDEZVOUS_DEFAULT_HOST,
 					game::DVAR_FLAG_NONE, "IP of the private-game rendezvous server");
-				rendezvous_port = game::Dvar_RegisterString("rendezvousServerPort", "20810",
+				rendezvous_port = game::Dvar_RegisterString("rendezvousServerPort", RENDEZVOUS_DEFAULT_PORT,
 					game::DVAR_FLAG_NONE, "Port of the private-game rendezvous server");
 				nat_open_dvar = game::Dvar_RegisterBool("nat_open", false, game::DVAR_FLAG_NONE,
 					"Allow friends to join this private match");

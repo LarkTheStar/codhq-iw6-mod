@@ -313,6 +313,14 @@ linkoptions {"/IGNORE:4254", "/DYNAMICBASE:NO", "/SAFESEH:NO", "/LARGEADDRESSAWA
 
 files {"./src/client/**.rc", "./src/client/**.hpp", "./src/client/**.cpp", "./src/client/resources/**.*"}
 
+-- These units are game-free on purpose, so tests/rendezvous can compile and drive them alone.
+filter { "files:**rendezvous.cpp" }
+	flags { "NoPCH" }
+filter { "files:**host_endpoints.cpp" }
+	flags { "NoPCH" }
+filter {}
+
+
 includedirs {"./src/client", "./src/common", "%{prj.location}/src", "./deps/json/single_include"}
 
 resincludedirs {"$(ProjectDir)src"}

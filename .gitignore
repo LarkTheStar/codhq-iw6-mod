@@ -152,3 +152,4 @@ user*.bat
 CLAUDE.md
 .claude/*
 artifacts/
+tests/rendezvous/out/

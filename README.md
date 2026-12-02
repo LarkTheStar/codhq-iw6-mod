@@ -4,10 +4,12 @@ This is a client modification for IW6!
 Developed by X Labs and [AlterWare](https://alterware.dev).  
 This is a fork of IW6x/[iw6-mod](https://git.alterware.dev/alterware/iw6-mod) with added CB patches.  
 Big thanks to all the contributors.              
-Join us on [Discord](https://cbservers.xyz/discord) for support.  
+Report issues on [GitHub](https://github.com/LarkTheStar/codhq-iw6-mod/issues).  
 Follow the original project on [GitHub](https://github.com/alterware) or [Twitter](https://x.com/alterwaredev).
 
 NOTE: This fork is not affiliated or endorsed by AlterWare. Please do not bug original client maintainers with support requests in regards to this fork.
+
+Private-match rendezvous (which server is used, how to change it, how to test it): [docs/rendezvous.md](docs/rendezvous.md).
 
 ## Changes
 - Remove branding by default (`ui_showBranding`)
