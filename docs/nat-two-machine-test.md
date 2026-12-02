@@ -15,6 +15,23 @@ datagram; this document is how you prove the rest, and what counts as proof.
   (Radmin/Hamachi) or a port-forward makes this reliable; without either, a punch is attempted.
 - **Not** a mobile hotspot on either side: symmetric NAT is the documented failure case.
 
+## If you only have one machine
+
+Half of this can be checked today, and it is worth doing before the second PC exists:
+
+1. Update the client and confirm it reports `v0.0.2-codhq.3`. Both machines must end up on the same
+   build — the punch code differs from the earlier release, so a mixed pair proves nothing.
+2. Play one normal online match and join a public lobby from the server browser. The NAT changes
+   must not break ordinary online play.
+3. Start a private match, get in-game, run `nat_host`. It must print the token, and it must **not**
+   print `[nat] could not resolve rendezvous server` or `[nat] … does not resolve; using …` — those
+   two would mean the new default host is not resolving and registration never reached the server.
+4. Do **not** expect `[nat] host path open to …` yet. The host only punches once a joiner's request
+   arrives, so on a single machine the sequence stops after the token line. That is correct, not a
+   failure.
+5. Keep that token and the DebugView log: it is the host half of the run below, and it already
+   proves the rendezvous lookup, registration and endpoint advertisement happened.
+
 ## Capturing the console
 
 The client has no log file. Every console line also goes to `OutputDebugStringA`
