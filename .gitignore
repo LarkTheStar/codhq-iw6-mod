@@ -151,3 +151,4 @@ user*.bat
 
 CLAUDE.md
 .claude/*
+artifacts/

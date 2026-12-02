@@ -4,10 +4,13 @@ on:
   push:
     branches:
       - "*"
+    tags:
+      - "v*"
   pull_request:
     branches:
       - "*"
     types: [opened, synchronize, reopened]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.ref }}
@@ -21,20 +24,18 @@ jobs:
       fail-fast: false
       matrix:
         configuration:
-          #- Debug
           - Release
     steps:
       - name: Set Git to use LF line endings
         run: |
           git config --global core.autocrlf false
           git config --global core.eol lf
-          
+
       - name: Check out files
         uses: actions/checkout@v4.2.0
         with:
           submodules: true
           fetch-depth: 0
-          # NOTE - If LFS ever starts getting used during builds, switch this to true!
           lfs: true
 
       - name: Add msbuild to PATH
@@ -46,89 +47,88 @@ jobs:
       - name: Set up problem matching
         uses: ammaraskar/msvc-problem-matcher@master
 
-      - name: Build ${{matrix.configuration}}
-        run: msbuild /m /v:minimal /p:Configuration=${{matrix.configuration}} /p:Platform=x64 build/iw6x.sln
+      - name: Build ${{ matrix.configuration }}
+        run: msbuild /m /v:minimal /p:Configuration=${{ matrix.configuration }} /p:Platform=x64 build/iw6x.sln
 
-      - name: Upload ${{matrix.configuration}} binary
-        if: matrix.configuration == 'Release' && github.repository_owner == 'CBServers' && github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop')
+      - name: Upload client
+        if: matrix.configuration == 'Release'
         uses: actions/upload-artifact@v4.4.0
         with:
-          name: ${{matrix.configuration}} Binary
+          name: client
           path: |
-            build/bin/x64/${{matrix.configuration}}/iw6x.exe
-            
-      - name: Upload ${{matrix.configuration}} data artifacts
-        if: matrix.configuration == 'Release' && github.repository_owner == 'CBServers' && github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop')
-        uses: actions/upload-artifact@v4.4.0
-        with:
-          name: ${{matrix.configuration}} data artifacts
-          path: |
-            data/*
+            build/bin/x64/Release/iw6x.exe
+            data/**
 
-  deploy:
-    name: Deploy artifacts
+  release:
+    name: Release
     needs: build
     runs-on: windows-2022
-    if: github.repository_owner == 'CBServers' && github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop')
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
     steps:
-      - name: Download Release binaries
+      - name: Check out files
+        uses: actions/checkout@v4.2.0
+        with:
+          fetch-depth: 0
+
+      - name: Download client
         uses: actions/download-artifact@v4.1.8
         with:
-          name: Release Binary
+          name: client
 
-      - name: Download Release data artifacts
-        uses: actions/download-artifact@v4.1.8
+      - name: Read the version
+        id: version
+        shell: pwsh
+        run: |
+          $version = if ("${{ github.ref }}".StartsWith('refs/tags/')) { "${{ github.ref }}".Substring('refs/tags/'.Length) } else { (git describe --tags --always --dirty) -join '' }
+          "value=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Package the client
+        shell: pwsh
+        run: |
+          ./tools/make-release.ps1 -Exe ./build/bin/x64/Release/iw6x.exe -Data ./data -Version '${{ steps.version.outputs.value }}' -OutDir ./artifacts
+
+      - name: Publish the GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
         with:
-          name: Release data artifacts
-          path: data
+          files: |
+            artifacts/iw6x-codhq.zip
+            artifacts/iw6x-manifest.json
+            artifacts/release.json
+          name: CodHQ IW6 ${{ steps.version.outputs.value }}
+          body: |
+            CodHQ IW6 ${{ steps.version.outputs.value }} — our build of the IW6 modded client for Call of Duty: Ghosts (singleplayer and multiplayer), based on iw6-mod by AlterWare.
 
-      - name: Download hashing executable
-        run: |
-          Invoke-WebRequest -Uri "https://github.com/CBServers/updater/releases/latest/download/update-hasher.exe" -OutFile "update-hasher.exe"
+            The setup utility installs this release; a client installed earlier updates itself from this repository's `updater` branch.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Generate hashed.json
+      - name: Publish the updater payload
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
         run: |
-          .\update-hasher.exe
-
-      - name: Set artifact folder name
-        run: |
-          if ("${{ github.ref }}" -eq "refs/heads/develop") {
-            echo "ARTIFACT_FOLDER=iw6x-dev" >> $env:GITHUB_ENV
-          } else {
-            echo "ARTIFACT_FOLDER=iw6x" >> $env:GITHUB_ENV
-          }
-
-      - name: Move files to artifact folder and rename hashes
-        run: |
-          mkdir ${{ env.ARTIFACT_FOLDER }}
-          Move-Item -Path .\iw6x.exe -Destination .\${{ env.ARTIFACT_FOLDER }}\
-          Move-Item -Path .\data -Destination .\${{ env.ARTIFACT_FOLDER }}\
-          mv hashed.json ${{ env.ARTIFACT_FOLDER }}.json
-
-      - name: Clone updater
-        run: |
-          git config --global user.name 'CBServers'
-          git config --global user.email '${{ secrets.OWNER_EMAIL }}'
-          $env:GIT_TERMINAL_PROMPT=0
-          $env:GIT_USERNAME="CBServers"
-          $env:GIT_PASSWORD="${{ secrets.REPO_PAT }}"
-          git clone https://$env:GIT_USERNAME:$env:GIT_PASSWORD@github.com/CBServers/updater.git
-
-      - name: Copy files to updater and cleanup
-        run: |
-          $target = '.\updater\updater\${{ env.ARTIFACT_FOLDER }}'
-          New-Item -ItemType Directory -Path $target -Force | Out-Null
-          # Wipe the payload so files dropped from the build stop being shipped
-          Get-ChildItem -Path $target -Force | Remove-Item -Recurse -Force
-          Copy-Item -Path .\${{ env.ARTIFACT_FOLDER }}.json -Destination .\updater\updater\ -Force
-          Copy-Item -Path .\${{ env.ARTIFACT_FOLDER }}\* -Destination $target\ -Recurse -Force
-          Remove-Item -Path .\${{ env.ARTIFACT_FOLDER }}.json -Force
-          Remove-Item -Path .\${{ env.ARTIFACT_FOLDER }} -Recurse -Force
-          Remove-Item -Path .\update-hasher.exe -Force
-
-      - name: Push changes to updater
-        run: |
-          cd updater
-          git add .
-          git commit -m "Update artifacts"
-          git push origin main
+          $version = '${{ steps.version.outputs.value }}'
+          $work = Join-Path $env:RUNNER_TEMP 'updater-branch'
+          git init --initial-branch=updater $work
+          $target = Join-Path $work 'updater/iw6x'
+          $null = New-Item -ItemType Directory -Path $target -Force
+          # The payload is the client folder as packaged: iw6x.exe and data/**.
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path './artifacts/iw6x-codhq.zip'))
+          try {
+            foreach ($entry in $zip.Entries) {
+              if ([string]::IsNullOrEmpty($entry.Name)) { continue }
+              if (-not $entry.FullName.StartsWith('iw6x/')) { continue }
+              $relative = $entry.FullName.Substring('iw6x/'.Length) -replace '/', '\'
+              $destination = Join-Path $target $relative
+              $null = New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force
+              [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $destination, $true)
+            }
+          } finally { $zip.Dispose() }
+          Copy-Item -LiteralPath './artifacts/iw6x.json' -Destination (Join-Path $work 'updater/iw6x.json') -Force
+          Set-Content -LiteralPath (Join-Path $work 'README.md') -Value "CodHQ IW6 auto-update payload. Written by the release workflow; do not edit by hand. Current version: $version." -Encoding utf8
+          git -C $work -c user.name='CodHQ' -c user.email='noreply@codhq.invalid' add --all
+          git -C $work -c user.name='CodHQ' -c user.email='noreply@codhq.invalid' commit -m "updater: CodHQ IW6 $version"
+          git -C $work push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" updater
